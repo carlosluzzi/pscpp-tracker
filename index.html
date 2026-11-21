@@ -1988,6 +1988,7 @@ body.em-refeicao #cancelar-timer-modal .modal-btn-sim{background:#8A6B10}
         <option>Curso H</option>
         <option>Catavento</option>
         <option>MPX</option>
+        <option>MPiX</option>
         <option>Curso Prático</option>
       </select>
     </div>
@@ -9841,7 +9842,7 @@ async function marcarFocoEstudado(chave){
 
 // PRÓXIMOS SIMULADOS / EXERCÍCIOS
 const mesesAbrev=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
-const tipoLabelCurso={'Curso H':'SIMULADO','Curso Prático':'SIMULADO','MPX':'CADERNO','Catavento':'CADERNO','FSA Quest':'CADERNO'};
+const tipoLabelCurso={'Curso H':'SIMULADO','Curso Prático':'SIMULADO','MPX':'CADERNO','Catavento':'CADERNO','FSA Quest':'CADERNO','MPiX':'SIMULADO'};
 // Cursos com ícone redondo (os outros são logos largas) — decide o tamanho/forma em vários lugares.
 const CURSOS_ICONE_REDONDO=new Set(['Catavento','Curso Prático','FSA Quest']);
 const cursoIconeRedondo=c=>CURSOS_ICONE_REDONDO.has(c);
@@ -9864,7 +9865,9 @@ function tituloAtiv(o){
   const r=rotuloTipoAtiv(o);
   const nome=nomeExibAtiv(o.nome);
   if(!r||r==='CADERNO') return nome;
-  return nome?`${r} ${nome}`:r;
+  // MPiX: o nome já vem com a palavra ("Simulado 001") — vira "SIMULADO 001", sem repetir.
+  const semRotulo=nome.replace(new RegExp('^'+r+'\\s+','i'),'');
+  return semRotulo?`${r} ${semRotulo}`:r;
 }
 function rotuloTipoAtiv(o){
   if(!o) return '';
@@ -9877,16 +9880,20 @@ function rotuloTipoAtiv(o){
 // Ícone compacto de cada curso — só a marca, sem o nome escrito. Usado onde não cabe a logo
 // completa: na célula do calendário e nos itens do dia. O do Curso Prático já existia, criado
 // para o card do Banco Prático.
+// MPiX ainda sem logo (Carlos, 21 Nov 2026): o nome escrito, como imagem, pra caber em todo
+// lugar que já espera uma logo. Quando chegar a logo de verdade, é só trocar o caminho aqui.
+const LOGO_TEXTO_MPIX='data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%2030%22%3E%3Ctext%20x%3D%222%22%20y%3D%2224%22%20textLength%3D%22116%22%20lengthAdjust%3D%22spacingAndGlyphs%22%20font-family%3D%22-apple-system%2CHelvetica%2CArial%2Csans-serif%22%20font-weight%3D%22800%22%20font-size%3D%2226%22%20fill%3D%22%232C2C2A%22%3EMPiX%3C/text%3E%3C/svg%3E';
 const iconesCursos={
   'Curso H':'assets/icone-curso-h.png',
   'Curso Prático':'assets/banco-pratico-icon.png',
   'MPX':'assets/icone-mpx.png',
   'Catavento':'assets/icone-catavento.png',
   'FSA Quest':'assets/icone-fsa-quest.png',
+  'MPiX':LOGO_TEXTO_MPIX,
 };
 // Proporção largura/altura, medida nos arquivos. Sem isso a imagem ocupa zero espaço até
 // carregar e empurra o layout na primeira rolagem.
-const proporcaoIcones={'Curso H':0.868,'Curso Prático':1,'MPX':2.874,'Catavento':1.018,'FSA Quest':1};
+const proporcaoIcones={'Curso H':0.868,'Curso Prático':1,'MPX':2.874,'Catavento':1.018,'FSA Quest':1,'MPiX':4};
 
 // Logo na tela cheia (fundo escuro): o padrão vira silhueta branca (brightness(0) invert(1)). Logo
 // com forma preenchida perde o desenho assim — o círculo do FSA Quest virava uma bola branca.
@@ -9899,13 +9906,14 @@ const logosCursos={
   'MPX':'assets/logo-mpx.png',
   'Catavento':'assets/logo-catavento.png',
   'FSA Quest':'assets/logo-fsa-quest.png',
+  'MPiX':LOGO_TEXTO_MPIX,
   'Pilotquest':'assets/pilotquest-logo.png',
 };
 // Proporção real (largura/altura) de cada logo — usada com aspect-ratio no CSS pra reservar o
 // espaço exato ANTES da imagem carregar. Sem isso, o navegador só sabe a largura real depois de
 // baixar a imagem, causando um salto de layout bem na hora que ela chega — se isso coincidir com
 // o momento em que a pessoa começa a rolar a tela, trava o primeiro gesto de scroll.
-const proporcaoLogosCursos={'Curso H':4.425,'Curso Prático':9.333,'MPX':4.125,'Catavento':6.025,'FSA Quest':5.27,'Pilotquest':4.903};
+const proporcaoLogosCursos={'Curso H':4.425,'Curso Prático':9.333,'MPX':4.125,'Catavento':6.025,'FSA Quest':5.27,'Pilotquest':4.903,'MPiX':4};
 // Meta diária do Banco Prático. Estava junto do card de calendário que foi removido — só a
 // posição no arquivo era acidental, a função não tinha relação com aquele card.
 function editarMetaDiaria(){
@@ -11838,7 +11846,7 @@ function renderQuestoes(){
   const pendentesAtivas=atividadesPendentes.filter(ap=>ap.status!=='Completo');
   if(pendentesAtivas.length&&!questoesPendentesCarregadas) garantirQuestoesPendentes().then(()=>{ if(tabAtual==='questoes'&&!atividadeAtual) renderTab('questoes',true); });
   const esperando=eventosEsperandoUpload();
-  const ORDEM_CURSOS=['Curso H','Curso Prático','MPX','FSA Quest','Catavento'];
+  const ORDEM_CURSOS=['Curso H','Curso Prático','MPX','MPiX','FSA Quest','Catavento'];
   const gruposPorCurso=ORDEM_CURSOS.map(curso=>({
     curso,
     atividades:pendentesAtivas.filter(ap=>ap.curso===curso)
