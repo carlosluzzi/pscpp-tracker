@@ -3122,6 +3122,7 @@ const CARREGADORES={
       tempoGastoMinutos:p.tempo_gasto_minutos||null,
       iniciadoEm:p.iniciado_em||null,
       finalizadoEm:p.finalizado_em||null,
+      modalidade:p.modalidade||null,
     })).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
   },
   // Carga ENXUTA (5 Nov 2026): os textos longos (enunciado, afirmação do flash, correção) são
@@ -3327,6 +3328,7 @@ const CARREGADORES={
       arquivoComFalha:p.arquivo_com_falha||'',motivoFalha:p.motivo_falha||'',
       excelCorrelacaoEncontrado:p.excel_correlacao_encontrado,tempoGastoSegundos:p.tempo_gasto_segundos,
       iniciadoEm:p.iniciado_em||null,finalizadoEm:p.finalizado_em||null,
+      modalidade:p.modalidade||null,
     }));
   },
   // Sob demanda (5 Nov 2026): 1.280 questões/1,4 MB que só a aba Questões (cadernos pendentes)
@@ -3812,7 +3814,7 @@ async function abrirMarcacaoPendente(atividadePendenteId){
   const tipoAbrevTitulo=rotuloTipoAtiv(ap);
   const logoMaiorTitulo=cursoIconeRedondo(ap.curso);
   const logoTitulo=logosCursos[ap.curso]?`<img src="${logosCursos[ap.curso]}" alt="${ap.curso}" style="height:${logoMaiorTitulo?18:16}px;width:auto;object-fit:contain;aspect-ratio:${proporcaoLogosCursos[ap.curso]||4.4}">`:'';
-  document.getElementById('marcacao-titulo').innerHTML=`${logoTitulo}<span>${tituloAtiv(ap)}</span>`;
+  document.getElementById('marcacao-titulo').innerHTML=`${logoTitulo}<span>${tituloAtiv(ap)}${seloModalidade(ap)}</span>`;
   document.getElementById('marcacao-fullscreen').classList.remove('hidden');
   renderizarListaMarcacao();
 }
@@ -4335,6 +4337,7 @@ async function confirmarNomeAtividade(){
       tempo_gasto_minutos:ap.tempoGastoSegundos?Math.round(ap.tempoGastoSegundos/60):null,
       iniciado_em:ap.iniciadoEm||null,
       finalizado_em:ap.finalizadoEm||null,
+      modalidade:ap.modalidade||null,
     });
     if(eAtiv) throw eAtiv;
 
@@ -8100,7 +8103,7 @@ function ativCard(a,clicavel=true){
   const tipoAbrev=rotuloTipoAtiv(a);
   return `<div class="ativ-card" ${onclick}>
     <div class="ativ-top">
-      <span class="ativ-title">${tituloAtiv(a)}</span>
+      <span class="ativ-title">${tituloAtiv(a)}${seloModalidade(a)}</span>
       ${a.data?`<span style="font-size:var(--fs-c);color:#888;flex-shrink:0">${fmtData(a.data)}</span>`:''}
     </div>
     ${a.curso&&logosCursos[a.curso]?`<img src="${logosCursos[a.curso]}" alt="${a.curso}" class="ativ-logo-curso" style="height:${cursoIconeRedondo(a.curso)?18:16}px;aspect-ratio:${proporcaoLogosCursos[a.curso]}">`:''}
@@ -9859,6 +9862,9 @@ const TIPO_TEE='Turma Especial de Exercícios';
 // Cadernos com o MESMO nome (três cadernos de "Theory and Practices of Marine Pilotage", por
 // exemplo) existem no banco com um marcador " #2", " #3" no fim — é só pra não colidir, porque o
 // app liga questão a atividade pelo nome. Na tela o marcador nunca aparece (Carlos, 6 Nov 2026).
+// Prova feita presencialmente (cartão-resposta em papel): selo discreto ao lado do nome, no
+// mesmo estilo da modalidade no calendário do curso (Carlos, 21 Nov 2026).
+function seloModalidade(o){ return o&&o.modalidade==='Presencial'?'<span class="curso-cal-mod">Presencial</span>':''; }
 function nomeExibAtiv(nome){ return String(nome||'').replace(/\s#\d+$/,''); }
 function tituloAtiv(o){
   if(!o) return '';
@@ -10697,7 +10703,7 @@ function renderDetalhe(a){
     </div>
     <div style="height:10px"></div>
     <div class="ativ-top" style="margin-top:0">
-      <span class="ativ-title">${tituloAtiv(a)}</span>
+      <span class="ativ-title">${tituloAtiv(a)}${seloModalidade(a)}</span>
       ${a.data?`<span class="detalhe-data">${fmtData(a.data)}</span>`:''}
     </div>
     ${a.tempoGastoMinutos?`<div style="font-size:var(--fs-c);color:#5F5E5A;margin-top:6px">⏱ ${Math.floor(a.tempoGastoMinutos/60)}h${String(a.tempoGastoMinutos%60).padStart(2,'0')}min pra responder${janelaSessao(a)?` · ${janelaSessao(a)}`:''}</div>`:''}
@@ -11757,7 +11763,8 @@ function badgesQuestao(q){
 // não aparece — só depois da data.
 function chaveEventoCurso(curso,texto){
   const t=String(texto||'');
-  if(curso==='Curso Prático') return (t.match(/\d+/)||[''])[0];
+  // MPiX: evento "001" casa com a atividade "Simulado 001" pelo número.
+  if(curso==='Curso Prático'||curso==='MPiX') return (t.match(/\d+/)||[''])[0];
   if(curso==='Curso H') return normalizarBusca(t).trim().split(/\s+/).slice(0,2).join(' ');
   if(curso==='MPX') return normalizarBusca(t.split(/\s[-–—]\s/)[0]).trim().split(/\s+/)[0]||'';
   return normalizarBusca(t).trim();
@@ -11922,7 +11929,7 @@ function renderQuestoes(){
     const tipoAbrev=rotuloTipoAtiv(ap);
     return `<div class="cadernos-item-leve" onclick="abrirMarcacaoPendente('${ap.id}')">
       <div class="prox-left">
-        <span class="prox-nome prox-nome-renomeavel" data-ap="${ap.id}">${tituloAtiv(ap)}</span>
+        <span class="prox-nome prox-nome-renomeavel" data-ap="${ap.id}">${tituloAtiv(ap)}${seloModalidade(ap)}</span>
         ${modoCard==='detectado'?`<span class="prox-modalidade" style="color:#0C447C">Detectado</span>`:''}
         ${modoCard==='manual'?`<span class="prox-modalidade" style="color:#854F0B">Manual</span>`:''}
         ${semExcelCorrelacao?`<span class="prox-modalidade" style="color:#A32D2D;font-weight:600">⚠ Falta o Excel de correlação</span>`:''}
