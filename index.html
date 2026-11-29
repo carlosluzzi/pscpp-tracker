@@ -569,11 +569,14 @@ body.timer-fullscreen-ativo #wakelock-video{left:50%;top:auto;bottom:calc(env(sa
 .desemp-filtros .filter-select,.desemp-filtros .periodo-row .filter-btn{height:var(--alt-filtro);box-sizing:border-box;padding-top:0;padding-bottom:0}
 .desemp-filtros .periodo-row .filter-btn{display:flex;align-items:center;justify-content:center}
 .desemp-filtros .filter-select{-webkit-appearance:none;appearance:none;padding-right:30px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center/14px;text-align:left;font-family:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-.cursos-escolha{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
-.cursos-escolha .filter-btn{height:40px;font-size:var(--fs-d);text-align:left;padding:0 12px;display:flex;align-items:center;gap:10px;color:#111}
-.cursos-escolha .filter-btn.active{color:#fff}
-.cursos-check{width:18px;height:18px;border-radius:4px;border:1px solid #ccc;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center}
-.filter-btn.active .cursos-check{border-color:#fff}
+.curso-dd{flex:1;min-width:0;position:relative}
+.curso-dd-menu{display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:50;background:#fff;border:0.5px solid #ddd;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.12);padding:4px 0;max-height:60vh;overflow-y:auto}
+.curso-dd-menu.aberto{display:block}
+.curso-dd-item{display:flex;align-items:center;gap:10px;padding:0 12px;height:40px;font-size:var(--fs-d);color:#111;cursor:pointer}
+.curso-dd-item+.curso-dd-item{border-top:0.5px solid #f0f0ee}
+.curso-dd-nome{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.curso-dd-check{width:16px;height:16px;flex-shrink:0;color:#202A45;display:inline-flex}
+@media(hover:hover){.curso-dd-item:hover{background:#F7F7F5}}
 .filter-select{font-size:16px;padding:6px 10px;border-radius:6px;border:0.5px solid #ddd;background:#fff;color:#111;cursor:pointer;margin-bottom:10px;width:100%}
 /* Campo de data: o Safari dá a ele um estilo nativo próprio, com largura mínima e preenchimento
    internos que ignoram o width da classe — por isso ele passava da margem dos outros campos.
@@ -821,11 +824,11 @@ body.timer-fullscreen-ativo #wakelock-video{left:50%;top:auto;bottom:calc(env(sa
 .enunciado-box{font-size:var(--fs-d);color:#111;line-height:1.6;margin-top:25px}
 .enunciado-linha{margin-top:6px}
 .enunciado-alternativa{display:flex;align-items:flex-start;gap:4px}
-/* Marcador de assertiva: coluna um pouco mais larga que a das alternativas, porque "III)" e
-   "( )" ocupam mais que "(a)" */
+/* Marcador de assertiva (I), II)... e "( )"): sem coluna fixa larga — o texto começa logo depois
+   do marcador, com o MESMO espaço que separa "(a)" do texto da alternativa (Carlos, 29 Nov 2026). */
 .alt-bullet{flex-shrink:0;width:26px;color:#111}
-.alt-bullet-assertiva{width:34px}
-.enunciado-assertiva{display:flex;gap:2px}
+.alt-bullet-assertiva{width:auto;margin-right:8px}
+.enunciado-assertiva{display:flex;gap:4px}
 .alt-texto{flex:1}
 .enunciado-linha-clicavel{cursor:pointer;border-radius:6px;padding:4px 6px;margin-left:-6px;margin-right:-6px}
 @media(hover:hover){
@@ -1021,7 +1024,7 @@ body.timer-fullscreen-ativo #wakelock-video{left:50%;top:auto;bottom:calc(env(sa
    em vez de cortar o texto. */
 .cap-row-q{flex-wrap:wrap;row-gap:3px}
 .q-resultado{font-size:var(--fs-c);color:#888;margin-left:auto;white-space:nowrap}
-.q-assunto-chip{font-size:var(--fs-a);color:#2D6A53;background:#EDF4F0;border:0.5px solid #B8D9CC;border-radius:6px;padding:2px 7px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.q-assunto-chip{margin-left:auto;font-size:var(--fs-a);color:#2D6A53;background:#EDF4F0;border:0.5px solid #B8D9CC;border-radius:6px;padding:2px 7px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .assunto-filtro-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:var(--fs-c);color:#2D6A53;background:#EDF4F0;border:0.5px solid #B8D9CC;border-radius:10px;padding:8px 12px}
 .assunto-filtro-bar b{font-weight:600}
 .assunto-filtro-limpar{margin-left:auto;background:none;border:none;color:#2D6A53;font-size:var(--fs-c);font-weight:600;cursor:pointer;font-family:inherit}
@@ -2102,13 +2105,6 @@ body.em-refeicao #cancelar-timer-modal .modal-btn-sim{background:#8A6B10}
 </div>
 
 
-<div class="modal-overlay" id="cursos-modal" style="display:none;z-index:1000004" onclick="if(event.target===this)fecharEscolherCursos()">
-  <div class="modal-box" style="max-width:380px">
-    <div class="config-title">Cursos</div>
-    <div class="cursos-escolha" id="cursos-escolha"></div>
-    <div class="modal-actions"><button class="modal-btn modal-btn-sim" onclick="fecharEscolherCursos()">OK</button></div>
-  </div>
-</div>
 <div class="modal-overlay" id="confirm-modal" style="display:none;z-index:1000006">
   <div class="modal-box">
     <div class="modal-text" id="confirm-modal-text"></div>
@@ -4477,7 +4473,7 @@ function atualizarDotsHistorico(){
 }
 function setAbaDesempenho(qual){
   abaDesempenho=qual;
-  filtCurso='todos'; filtCursos=new Set(); filtTipo='todos';  // filtros da outra sub-aba não fazem sentido aqui
+  filtCurso='todos'; filtCursos=new Set(); filtTipo='todos'; cursoDdAberto=false;  // filtros da outra sub-aba não fazem sentido aqui
   atividadeAtual=null;
   const c=document.getElementById('content');
   if(c) c.scrollTop=0;
@@ -10030,20 +10026,21 @@ function rotuloTipoAtiv(o){
 // Ícone compacto de cada curso — só a marca, sem o nome escrito. Usado onde não cabe a logo
 // completa: na célula do calendário e nos itens do dia. O do Curso Prático já existia, criado
 // para o card do Banco Prático.
-// MPiX ainda sem logo (Carlos, 21 Nov 2026): o nome escrito, como imagem, pra caber em todo
-// lugar que já espera uma logo. Quando chegar a logo de verdade, é só trocar o caminho aqui.
-const LOGO_TEXTO_MPIX='data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%2030%22%3E%3Ctext%20x%3D%222%22%20y%3D%2224%22%20textLength%3D%22116%22%20lengthAdjust%3D%22spacingAndGlyphs%22%20font-family%3D%22-apple-system%2CHelvetica%2CArial%2Csans-serif%22%20font-weight%3D%22800%22%20font-size%3D%2226%22%20fill%3D%22%232C2C2A%22%3EMPiX%3C/text%3E%3C/svg%3E';
+// Logo do MPiX (Carlos, 29 Nov 2026), embutida em SVG — sem arquivo novo em assets. A margem vazia
+// de cima foi cortada para a logo ocupar a altura toda; o ícone é só o losango com o navio.
+const LOGO_TEXTO_MPIX='data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%224.5%204.5%20269.5%2091%22%20role=%22img%22%20aria-label=%22MPiX%22%3E%3Cpath%20d=%22M%2043.64%2011.36%20C%2047.14%207.86%2052.86%207.86%2056.36%2011.36%20L%2088.64%2043.64%20C%2092.14%2047.14%2092.14%2052.86%2088.64%2056.36%20L%2056.36%2088.64%20C%2052.86%2092.14%2047.14%2092.14%2043.64%2088.64%20L%2011.36%2056.36%20C%207.86%2052.86%207.86%2047.14%2011.36%2043.64%20Z%22%20fill=%22none%22%20stroke=%22%23A39A8A%22%20stroke-width=%227.0%22%20stroke-linejoin=%22round%22/%3E%3Cpath%20d=%22M%2021%2067%20C%2033.76%2060%2043.04%2074%2053.48%2067%20C%2062.76%2061%2070.88%2072%2079%2066%22%20fill=%22none%22%20stroke=%22%237E5B12%22%20stroke-width=%224.5%22%20stroke-linecap=%22round%22/%3E%3Cpath%20d=%22M%2038.16%2026.48%20L%2040.38%2026.48%20L%2040.38%2033.88%20L%2038.16%2033.88%20Z%22%20fill=%22%233F382C%22/%3E%3Cpath%20d=%22M%2033.72%2027.96%20L%2044.82%2027.96%20L%2044.82%2029.81%20L%2033.72%2029.81%20Z%22%20fill=%22%233F382C%22/%3E%3Cpath%20d=%22M%2030.76%2050.16%20L%2030.76%2039.8%20L%2035.94%2033.14%20L%2059.62%2033.14%20L%2067.02%2042.02%20L%2070.72%2048.68%20Z%22%20fill=%22%23B8AF9F%22/%3E%3Cpath%20d=%22M%2035.94%2036.1%20L%2058.14%2036.1%20L%2063.32%2042.02%20L%2035.94%2042.02%20Z%22%20fill=%22%23F6F2EA%22/%3E%3Cpath%20d=%22M%2017.44%2049.42%20L%2084.78%2045.72%20L%2079.6%2053.86%20L%2073.68%2059.78%20L%2024.84%2059.78%20L%2020.4%2055.34%20Z%22%20fill=%22%233F382C%22/%3E%3Cg%20fill=%22%233F382C%22%3E%3Cpath%20d=%22M109.0896551724138%2076.14965517241379V26.991034482758614H117.41931034482758L133.6689655172414%2059.62689655172413L149.91862068965517%2026.991034482758614H158.24827586206897V76.14965517241379H149.57724137931035V46.79103448275862L135.30758620689656%2076.14965517241379H132.03034482758622L117.76068965517241%2046.79103448275862V76.14965517241379Z%22/%3E%3Cpath%20d=%22M167.80689655172415%2076.14965517241379V26.991034482758614H188.56275862068966Q189.2796551724138%2026.991034482758614%20190.49155172413793%2027.042241379310337Q191.7034482758621%2027.09344827586206%20192.6593103448276%2027.264137931034476Q197.06310344827585%2027.94689655172413%20199.8794827586207%2030.16586206896551Q202.69586206896554%2032.38482758620689%20204.02724137931037%2035.74741379310344Q205.3586206896552%2039.10999999999999%20205.3586206896552%2043.2406896551724Q205.3586206896552%2047.37137931034482%20204.01017241379313%2050.73396551724137Q202.66172413793106%2054.096551724137925%20199.84534482758622%2056.315517241379304Q197.02896551724137%2058.53448275862068%20192.6593103448276%2059.21724137931034Q191.7034482758621%2059.35379310344827%20190.4744827586207%2059.422068965517234Q189.24551724137933%2059.4903448275862%20188.56275862068966%2059.4903448275862H177.09241379310345V76.14965517241379ZM177.09241379310345%2050.81931034482758H188.15310344827589Q188.87%2050.81931034482758%20189.72344827586207%2050.75103448275861Q190.57689655172413%2050.68275862068965%20191.29379310344828%2050.47793103448275Q193.17137931034483%2049.96586206896551%20194.19551724137932%2048.75396551724137Q195.2196551724138%2047.54206896551723%20195.61224137931038%2046.05706896551723Q196.00482758620691%2044.57206896551723%20196.00482758620691%2043.2406896551724Q196.00482758620691%2041.90931034482758%20195.61224137931038%2040.424310344827575Q195.2196551724138%2038.939310344827575%20194.19551724137932%2037.72741379310344Q193.17137931034483%2036.5155172413793%20191.29379310344828%2036.00344827586206Q190.57689655172413%2035.798620689655166%20189.72344827586207%2035.7303448275862Q188.87%2035.662068965517236%20188.15310344827589%2035.662068965517236H177.09241379310345Z%22/%3E%3Cpath%20d=%22M212.86896551724138%2076.14965517241379V39.28068965517241H222.1544827586207V76.14965517241379Z%22/%3E%3Cpath%20d=%22M228.2993103448276%2076.14965517241379%20244.82206896551725%2051.297241379310336%20228.77724137931034%2026.991034482758614H240.1793103448276L250.62551724137933%2043.377241379310334L260.9351724137931%2026.991034482758614H272.4055172413793L256.3606896551724%2051.297241379310336L272.8151724137931%2076.14965517241379H261.4131034482759L250.62551724137933%2059.21724137931034L239.7696551724138%2076.14965517241379Z%22/%3E%3C/g%3E%3Cg%20transform=%22translate%28217.51%2017.0%29%22%3E%3Cpath%20d=%22M%200%20-10%20L%201.84%20-1.84%20L%2010%200%20L%201.84%201.84%20L%200%2010%20L%20-1.84%201.84%20L%20-10%200%20L%20-1.84%20-1.84%20Z%22%20fill=%22%237E5B12%22/%3E%3C/g%3E%3C/svg%3E';
+const ICONE_MPIX='data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%224.5%204.5%2091%2091%22%3E%3Cpath%20d=%22M%2043.64%2011.36%20C%2047.14%207.86%2052.86%207.86%2056.36%2011.36%20L%2088.64%2043.64%20C%2092.14%2047.14%2092.14%2052.86%2088.64%2056.36%20L%2056.36%2088.64%20C%2052.86%2092.14%2047.14%2092.14%2043.64%2088.64%20L%2011.36%2056.36%20C%207.86%2052.86%207.86%2047.14%2011.36%2043.64%20Z%22%20fill=%22none%22%20stroke=%22%23A39A8A%22%20stroke-width=%227.0%22%20stroke-linejoin=%22round%22/%3E%3Cpath%20d=%22M%2021%2067%20C%2033.76%2060%2043.04%2074%2053.48%2067%20C%2062.76%2061%2070.88%2072%2079%2066%22%20fill=%22none%22%20stroke=%22%237E5B12%22%20stroke-width=%224.5%22%20stroke-linecap=%22round%22/%3E%3Cpath%20d=%22M%2038.16%2026.48%20L%2040.38%2026.48%20L%2040.38%2033.88%20L%2038.16%2033.88%20Z%22%20fill=%22%233F382C%22/%3E%3Cpath%20d=%22M%2033.72%2027.96%20L%2044.82%2027.96%20L%2044.82%2029.81%20L%2033.72%2029.81%20Z%22%20fill=%22%233F382C%22/%3E%3Cpath%20d=%22M%2030.76%2050.16%20L%2030.76%2039.8%20L%2035.94%2033.14%20L%2059.62%2033.14%20L%2067.02%2042.02%20L%2070.72%2048.68%20Z%22%20fill=%22%23B8AF9F%22/%3E%3Cpath%20d=%22M%2035.94%2036.1%20L%2058.14%2036.1%20L%2063.32%2042.02%20L%2035.94%2042.02%20Z%22%20fill=%22%23F6F2EA%22/%3E%3Cpath%20d=%22M%2017.44%2049.42%20L%2084.78%2045.72%20L%2079.6%2053.86%20L%2073.68%2059.78%20L%2024.84%2059.78%20L%2020.4%2055.34%20Z%22%20fill=%22%233F382C%22/%3E%3C/svg%3E';
 const iconesCursos={
   'Curso H':'assets/icone-curso-h.png',
   'Curso Prático':'assets/banco-pratico-icon.png',
   'MPX':'assets/icone-mpx.png',
   'Catavento':'assets/icone-catavento.png',
   'FSA Quest':'assets/icone-fsa-quest.png',
-  'MPiX':LOGO_TEXTO_MPIX,
+  'MPiX':ICONE_MPIX,
 };
 // Proporção largura/altura, medida nos arquivos. Sem isso a imagem ocupa zero espaço até
 // carregar e empurra o layout na primeira rolagem.
-const proporcaoIcones={'Curso H':0.868,'Curso Prático':1,'MPX':2.874,'Catavento':1.018,'FSA Quest':1,'MPiX':4};
+const proporcaoIcones={'Curso H':0.868,'Curso Prático':1,'MPX':2.874,'Catavento':1.018,'FSA Quest':1,'MPiX':1};
 
 // Logo na tela cheia (fundo escuro): o padrão vira silhueta branca (brightness(0) invert(1)). Logo
 // com forma preenchida perde o desenho assim — o círculo do FSA Quest virava uma bola branca.
@@ -10063,7 +10060,7 @@ const logosCursos={
 // espaço exato ANTES da imagem carregar. Sem isso, o navegador só sabe a largura real depois de
 // baixar a imagem, causando um salto de layout bem na hora que ela chega — se isso coincidir com
 // o momento em que a pessoa começa a rolar a tela, trava o primeiro gesto de scroll.
-const proporcaoLogosCursos={'Curso H':4.425,'Curso Prático':9.333,'MPX':4.125,'Catavento':6.025,'FSA Quest':5.27,'Pilotquest':4.903,'MPiX':4};
+const proporcaoLogosCursos={'Curso H':4.425,'Curso Prático':9.333,'MPX':4.125,'Catavento':6.025,'FSA Quest':5.27,'Pilotquest':4.903,'MPiX':2.962};
 // Meta diária do Banco Prático. Estava junto do card de calendário que foi removido — só a
 // posição no arquivo era acidental, a função não tinha relação com aquele card.
 function editarMetaDiaria(){
@@ -10649,7 +10646,10 @@ function renderAtividades(){
   return `
     <div class="desemp-filtros">
     <div class="filter-row">
-      <button class="filter-select" onclick="abrirEscolherCursos()" style="flex:1;margin-bottom:0;min-width:0">${escapeHtml(rotuloCursos)}</button>
+      <div class="curso-dd">
+        <button class="filter-select" onclick="abrirEscolherCursos()" style="margin-bottom:0;min-width:0">${escapeHtml(rotuloCursos)}</button>
+        <div class="curso-dd-menu${cursoDdAberto?' aberto':''}" id="curso-dd-menu">${menuCursosHtml()}</div>
+      </div>
       <select class="filter-select" onchange="setFiltTipo(this.value)" style="flex:1;margin-bottom:0;min-width:0">
         <option value="todos"${filtTipo==='todos'?' selected':''}>Todos os tipos</option>
         ${tipos.map(t=>`<option value="${t}"${filtTipo===t?' selected':''}>${t}</option>`).join('')}
@@ -10673,7 +10673,7 @@ function renderAtividades(){
       <div class="stat-card"><div class="stat-val"><span style="color:#3B6D11">${acertosQ}</span> <span style="color:#111">/</span> <span style="color:#A32D2D">${errosQ}</span></div><div class="stat-lbl">Acertos / Erros</div></div>
       <div class="stat-card"><div class="stat-val">${mediaAprv}%</div><div class="stat-lbl">Aproveitamento médio</div></div>
     </div>
-    ${lista.length?`${sectionTitle('Evolução no tempo','evolucao','#E6F1FB','#202A45')}${renderEvolucaoChart(lista)}`:''}
+    ${/* Gráfico "Evolução no tempo" retirado do Desempenho (Carlos, 29 Nov 2026); renderEvolucaoChart fica no código. */''}
     ${(()=>{
       const modsHtmlGeral=renderModsCards(questoesFiltradas);
       return modsHtmlGeral?`${sectionTitle('Desempenho por módulo','pormodulo','#E6F1FB','#202A45')}${modsHtmlGeral}`:'';
@@ -11017,13 +11017,20 @@ function renderModsCards(qs){
   }
   const abertoFiltro=filtroAssuntoDesemp?' open':'';
   const mods=['Manobrabilidade','Arte Naval','Navegação em Águas Restritas','Legislação','Meteorologia e Oceanografia','Comunicações','Conhecimentos Gerais'];
-  const linhas=mods.map((m,i)=>{
+  // Cada matéria no seu próprio card, da que mais errou (proporção de erro) para a que menos
+  // errou; empate desfeito por quem tem mais erros (Carlos, 29 Nov 2026). O índice i continua o da
+  // lista fixa de módulos, que é o que os ids de abrir/fechar usam.
+  const blocos=mods.map((m,i)=>{
     const mqs=qs.filter(q=>q.modulo===m);
-    if(!mqs.length) return '';
+    if(!mqs.length) return null;
     const ac=mqs.filter(isAcerto).length;
+    return {m,i,mqs,ac,err:mqs.length-ac};
+  }).filter(Boolean)
+    .sort((a,b)=>(b.err/b.mqs.length-a.err/a.mqs.length)||(b.err-a.err));
+  const linhas=blocos.map(({m,i,mqs,ac})=>{
     const pct=Math.round(ac/mqs.length*100);
     const c=fc(pct);
-    return `<div class="mod-linha">
+    return `<div class="mod-card-unico"><div class="mod-linha">
       <div class="mod-header" onclick="toggleMod(${i})">
         <div class="mod-top">
           <span class="mod-nm">${m}</span>
@@ -11035,9 +11042,9 @@ function renderModsCards(qs){
       <div class="mod-detail${abertoFiltro}" id="mdet${i}">
         ${renderPubsCards(mqs,'m'+i)}
       </div>
-    </div>`;
+    </div></div>`;
   }).join('');
-  return linhas?`${barraFiltro}<div class="mod-card-unico">${linhas}</div>`:'';
+  return linhas?`${barraFiltro}${linhas}`:'';
 }
 
 function renderPubsCards(qs,prefixoId){
@@ -11071,6 +11078,7 @@ function renderPubsCards(qs,prefixoId){
       const errB=(b[1].length-b[1].filter(isAcerto).length)/b[1].length;
       return errB-errA;
     });
+    const pubCapUnico=capsOrdenados.length===1&&pqs.every(q=>!q.capitulo||q.capitulo==='Único');
     const caps=capsOrdenados.map(([capitulo,capQs],capIdx)=>{
       const capId=`${pubId}-c${capIdx}`;
       const acCap=capQs.filter(isAcerto).length;
@@ -11096,23 +11104,21 @@ function renderPubsCards(qs,prefixoId){
       // da outra visualmente — não é o número real, só uma contagem local.
       const questoesHtml=capQsOrdenadas.map(q=>{
         const si=statusInfo(q);
-        // Linha escrita (29 Nov 2026): de onde é a questão + o que marcou. A linha inteira abre a
+        // Linha escrita (29 Nov 2026): de onde é a questão (o que marcou fica na própria questão, ao abrir). A linha inteira abre a
         // questão; o assunto principal, quando existe, é uma etiqueta que filtra por ele.
         const num='Q'+String(q.questao||'').padStart(2,'0');
         const origem=pubsComOrigem?`${escapeHtml(rotuloAtivQuestao(q))} · ${num}`:num;
-        const L=v=>v?String(v).toUpperCase():'–';
-        const resultado=q.status==='Anulada'?'anulada'
-          :(q.suaResposta&&q.gabarito&&L(q.suaResposta)===L(q.gabarito))?`acertou ${L(q.suaResposta)}`
-          :`marcou ${L(q.suaResposta)} · certa ${L(q.gabarito)}`;
         const chip=q.assuntoPrincipal
           ?`<span class="q-assunto-chip" data-a="${escapeHtml(q.assuntoPrincipal)}" onclick="event.stopPropagation();filtrarAssuntoDesempenho(this.dataset.a)">${escapeHtml(q.assuntoPrincipal)}</span>`:'';
         return `<div class="cap-row cap-row-q" onclick="abrirVerQuestaoCompleta('${q.id}')">
         <span class="q-ponto" style="background:${si.color}"></span>
         <span class="q-origem">${origem}</span>
-        <span class="q-resultado">${resultado}</span>
         ${chip}
       </div>`;
       }).join('');
+      // Publicação de capítulo único: sem o degrau "Capítulo Único" — as questões aparecem logo
+      // abaixo da publicação ao abri-la (Carlos, 29 Nov 2026).
+      if(pubCapUnico) return `<div class="cap-group"><div class="cap-group-detail open">${questoesHtml}</div></div>`;
       return `<div class="cap-group">
         <div class="cap-group-header" onclick="toggleCap('${capId}')">
           <span class="cap-loc">${capitulo}</span>
@@ -11858,12 +11864,13 @@ function formatarSubSobrescrito(escapado){
 
 function formatQuestaoCompleta(texto,q){
   if(!texto) return '';
-  // "identifique se verdadeiras (V) ou falsas (F)": o "(V)" é o algarismo romano V para o
-  // detector de assertivas, e quebrava a frase de abertura no meio (caso real: MPiX 002, Q81).
-  // Um caractere invisível dentro do parêntese tira esse "(V)" da conta, sem mudar o que aparece.
-  const escaped=formatarSubSobrescrito(escapeHtml(texto))
-    .replace(/(verdadeir[ao]s?\s*)\(V\)/gi,'$1(V&#8203;)')
-    .replace(/\(V\)(?=\s+(?:ou|e)\s+(?:fals|\(F\)))/g,'(V&#8203;)');
+  // "(V)" no meio do texto quase nunca é a assertiva V: é "verdadeiras (V) ou falsas (F)", "coloque
+  // (F) falso ou (V) verdadeiro", ou um símbolo ("visibilidade meteorológica (V)"). O detector de
+  // assertivas o tomava pelo algarismo romano e quebrava a frase no meio (MPiX 002, Q81; Q07).
+  // Só vale como assertiva quando a lista usa mesmo romanos entre parênteses — aí existe "(IV)".
+  // O caractere invisível dentro do parêntese tira o "(V)" da conta sem mudar o que aparece.
+  let escaped=formatarSubSobrescrito(escapeHtml(texto));
+  if(!/\(IV\)/.test(escaped)) escaped=escaped.replace(/\(V\)/g,'(V&#8203;)');
   // acha onde começam as alternativas de resposta (a)-(e) — tudo antes é enunciado/assertivas, tudo depois são as alternativas
   const altMatch=escaped.match(/\s\([a-e]\)/);
   const idxAlt=altMatch?altMatch.index:-1;
@@ -12253,21 +12260,29 @@ function setFiltDataInicio(v){filtDataInicio=v;renderTab(tabAtual,true);}
 function limparFiltroData(){filtDataInicio='';filtDataFim='';renderTab(tabAtual,true);}
 function setFiltDataFim(v){filtDataFim=v;renderTab(tabAtual,true);}
 function setFiltCurso(v){filtCurso=v;renderTab(tabAtual,true);}
-// Escolha de vários cursos no Desempenho: cada toque marca/desmarca e a tela atrás já atualiza.
-let cursosDisponiveisDesemp=[];
-function desenharEscolherCursos(){
-  const el=document.getElementById('cursos-escolha');
-  if(!el) return;
-  const check='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>';
-  const item=(ativo,rot,acao)=>`<button class="filter-btn${ativo?' active':''}" onclick="${acao}"><span class="cursos-check">${ativo?check:''}</span>${escapeHtml(rot)}</button>`;
-  el.innerHTML=item(!filtCursos.size,'Todos os cursos','alternarCursoFiltro(null)')
+// Escolha de vários cursos no Desempenho (29 Nov 2026): menu que abre para baixo do campo, um
+// curso por linha com o check à direita. Cada toque marca/desmarca e a tela já atualiza; o menu
+// continua aberto até tocar fora dele.
+let cursosDisponiveisDesemp=[], cursoDdAberto=false;
+function menuCursosHtml(){
+  const check='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>';
+  const item=(ativo,rot,acao)=>`<div class="curso-dd-item${ativo?' ativo':''}" onclick="event.stopPropagation();${acao}"><span class="curso-dd-nome">${escapeHtml(rot)}</span><span class="curso-dd-check">${ativo?check:''}</span></div>`;
+  return item(!filtCursos.size,'Todos os cursos','alternarCursoFiltro(null)')
     +cursosDisponiveisDesemp.map((c,i)=>item(filtCursos.has(c),c,`alternarCursoFiltro(${i})`)).join('');
 }
 function abrirEscolherCursos(){
-  desenharEscolherCursos();
-  document.getElementById('cursos-modal').style.display='flex';
+  cursoDdAberto=!cursoDdAberto;
+  const m=document.getElementById('curso-dd-menu');
+  if(m) m.classList.toggle('aberto',cursoDdAberto);
 }
-function fecharEscolherCursos(){ document.getElementById('cursos-modal').style.display='none'; }
+function fecharEscolherCursos(){
+  cursoDdAberto=false;
+  const m=document.getElementById('curso-dd-menu');
+  if(m) m.classList.remove('aberto');
+}
+document.addEventListener('click',ev=>{
+  if(cursoDdAberto&&!(ev.target.closest&&ev.target.closest('.curso-dd'))) fecharEscolherCursos();
+},true);
 function alternarCursoFiltro(i){
   if(i===null) filtCursos=new Set();
   else{
@@ -12275,7 +12290,6 @@ function alternarCursoFiltro(i){
     if(filtCursos.has(c)) filtCursos.delete(c); else filtCursos.add(c);
   }
   renderTab(tabAtual,true);
-  desenharEscolherCursos();
 }
 function setFiltTipo(v){filtTipo=v;renderTab(tabAtual,true);}
 function setFiltStatus(v){filtStatus=v;renderTab(tabAtual,true);}
@@ -12572,7 +12586,10 @@ function finalizarSplash(){
       resetVisual();
     }
   }
-  contentEl.addEventListener('mousedown',(e)=>{
+  // Computador sem puxar-pra-atualizar (Carlos, 29 Nov 2026): lá ele usa Cmd+R. Fica só o gesto de
+  // toque (iPad e iPhone). Os gestos de mouse e trackpad abaixo continuam no código, desligados.
+  const PTR_NO_COMPUTADOR=false;
+  if(PTR_NO_COMPUTADOR) contentEl.addEventListener('mousedown',(e)=>{
     if(atualizando||algumaTelaFullscreenAberta()) return;
     if(contentEl.scrollTop<=0){
       yInicial=e.clientY;
@@ -12606,7 +12623,7 @@ function finalizarSplash(){
     acumuladoWheel=0;
     passouLimiar=false;
   }
-  contentEl.addEventListener('wheel',(e)=>{
+  if(PTR_NO_COMPUTADOR) contentEl.addEventListener('wheel',(e)=>{
     if(atualizando||algumaTelaFullscreenAberta()) return;
     // deltaY negativo = rolando pra cima (gesto de "puxar pra baixo" a página) — só conta isso
     // quando já está no topo do scroll, senão é rolagem normal do conteúdo.
