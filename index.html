@@ -1159,10 +1159,22 @@ body.em-refeicao .tf-chuva-btn.ligada{color:#FFFFFF!important}
 .mapa-lista{margin:0 -13px -13px;border-top:0.5px solid #eee}
 /* Caracteres mais larga (números grandes); CPM, Tempo, Lido, Horas e Acertos iguais e mais estreitas (5 Nov 2026) */
 .mapa-cab,.mapa-linha{display:grid;grid-template-columns:minmax(0,1fr) 96px repeat(5,72px);align-items:center}
+/* Simulador de ritmo (29 Nov 2026): o mapa fica como sempre; o botão Estimar mostra os botões de
+   CPM e a coluna Previsto (no celular ela toma o lugar de Lido). */
+.mapa-estimando .mapa-cab,.mapa-estimando .mapa-linha{grid-template-columns:minmax(0,1fr) 96px repeat(6,72px)}
+.mapa-previsto{display:none!important}
+.mapa-estimando .mapa-cab>.mapa-previsto{display:flex!important}
+.mapa-estimando .mapa-linha>.mapa-previsto{display:block!important}
+.mapa-btn-estimar{margin-right:6px}
+.mapa-btn-estimar.ativo{background:#202A45;color:#fff}
+.mapa-ritmo{display:flex;align-items:center;gap:6px;margin:0 0 10px}
+.mapa-ritmo-rot{font-size:var(--fs-c);color:#888;flex-shrink:0}
+.mapa-ritmo .filter-btn{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+.mapa-linha>.mapa-previsto{color:#202A45}
 .mapa-cab{font-size:var(--fs-b);color:#888;font-weight:500;border-bottom:0.5px solid #eee;height:30px}
 .mapa-cab>div{padding:0 10px;height:100%;display:flex;align-items:center;justify-content:flex-end;border-left:0.5px solid #eee}
 .mapa-cab>div:first-child{justify-content:flex-start;border-left:none;padding-left:43px}
-.mapa-linha{min-height:40px}
+.mapa-linha{min-height:40px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .mapa-linha.mapa-par{background:#F7F7F5}
 .mapa-linha.mapa-oculta{display:none}
 .mapa-linha>div{padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1230,7 +1242,9 @@ body.em-refeicao .tf-chuva-btn.ligada{color:#FFFFFF!important}
 .revisar-atualizar svg{width:14px;height:14px}
 .revisar-atualizar.girando svg{animation:ptr-girar 0.8s linear infinite}
 @media(max-width:767px){
-  .mapa-cab,.mapa-linha{grid-template-columns:minmax(0,1fr) 84px 72px}
+  .mapa-cab,.mapa-linha,.mapa-estimando .mapa-cab,.mapa-estimando .mapa-linha{grid-template-columns:minmax(0,1fr) 84px 72px}
+  .mapa-estimando .mapa-lido{display:none}
+  .mapa-ritmo-rot{display:none}
   .rev-cab,.rev-linha{grid-template-columns:minmax(0,1fr) auto 56px}
   .rev-card-topo{padding-left:18px}.rev-cap{padding-left:18px}
   .mapa-linha>div,.mapa-cab>div{padding:0 6px}
@@ -3559,6 +3573,11 @@ async function loadDataInterno(tabelas){
 }
 
 function showTab(tab){
+  // Voltar pro Início vindo de outra aba: todas as pastas do mapa fechadas (Carlos, 29 Nov 2026).
+  if(tab==='inicio'&&tabAtual!=='inicio'&&mapaAbertos.size){
+    mapaAbertos.clear();
+    try{ localStorage.setItem('pscpp_mapa_abertos','[]'); }catch(e){}
+  }
   tabAtual=tab;
   atividadeAtual=null;
   ['inicio','atividades','questoes','aprovado'].forEach(t=>{
@@ -8081,14 +8100,18 @@ function filtrarPorPeriodo(lista){
 }
 
 const CURSO_PILOTQUEST='Pilotquest';
+// O Flash do Pilotquest não entra na conta do Desempenho — nem no Início nem na sub-aba do
+// Pilotquest, que fica só com os cadernos de múltipla escolha (Carlos, 29 Nov 2026).
+function atividadesSemFlash(){ return atividades.filter(a=>a.tipo!=='Flash'); }
 function atividadesFiltradas(){
   // A separação Provas x Pilotquest acontece AQUI, no único ponto por onde toda a aba passa.
   // Assim resumo, gráficos por módulo e lista de atividades se ajustam sozinhos, sem duplicar
   // a lógica de desempenho — que é justamente o motivo de o Pilotquest viver nas mesmas tabelas.
   let lista;
-  if(abaDesempenho==='pilotquest')      lista=atividades.filter(a=>a.curso===CURSO_PILOTQUEST);
-  else if(abaDesempenho==='simulados')  lista=atividades.filter(a=>a.curso!==CURSO_PILOTQUEST);
-  else                                  lista=atividades;   // 'inicio' mostra tudo junto
+  const base=atividadesSemFlash();
+  if(abaDesempenho==='pilotquest')      lista=base.filter(a=>a.curso===CURSO_PILOTQUEST);
+  else if(abaDesempenho==='simulados')  lista=base.filter(a=>a.curso!==CURSO_PILOTQUEST);
+  else                                  lista=base;   // 'inicio' soma simulados + cadernos do Pilotquest
   if(filtCurso!=='todos') lista=lista.filter(a=>a.curso===filtCurso);
   if(filtTipo!=='todos') lista=lista.filter(a=>a.tipo===filtTipo);
   lista=filtrarPorPeriodo(lista);
@@ -9418,7 +9441,8 @@ function mapaLinha(no,{k,pai,nivel,visivel,mod,pub,irmaos}){
     <div class="mapa-num${ehCapitulo?' mapa-chars-editavel':''}"${ehCapitulo?' onclick="event.stopPropagation();editarTamanhoMapa(this)"':''}>${no.chars?no.chars.toLocaleString('pt-BR'):'—'}</div>
     <div class="mapa-num mapa-col-extra">${mapaCpm(no)}</div>
     <div class="mapa-num mapa-col-extra">${no.lm>0?mapaHoraMinuto(no.lm):'—'}</div>
-    <div class="mapa-num">${no.lidoTxt}</div>
+    <div class="mapa-num mapa-previsto">${no.chars&&mapaCpmUsado>0?mapaHoraMinuto(no.chars/mapaCpmUsado):'—'}</div>
+    <div class="mapa-num mapa-lido">${no.lidoTxt}</div>
     <div class="mapa-num mapa-col-extra">${mapaHoras(no.minutos)}</div>
     <div class="mapa-num mapa-col-extra${pct!=null&&pct<65?' mapa-baixo':''}">${pct==null?'—':pct+'%'}</div>
     <div class="mapa-acao${podeRenomear?'':' mapa-sem-acao'}" onclick="event.stopPropagation();renomearNoMapa(this)">${MAPA_LAPIS}</div>
@@ -9430,6 +9454,10 @@ function renderCardMapa(){
   let mapa;
   try{ mapa=montarMapaEstudo(); }catch(e){ console.error('Mapa de estudo:',e); return ''; }
   mapaContVisiveis=0;
+  // Ritmo médio real: todas as leituras de capítulo inteiro do mapa, somadas.
+  const lcTot=mapa.reduce((t,m)=>t+(m.lc||0),0), lmTot=mapa.reduce((t,m)=>t+(m.lm||0),0);
+  const meuCpm=lmTot>0?Math.round(lcTot/lmTot):0;
+  mapaCpmUsado=mapaRitmoSim==='meu'?(meuCpm||400):(Number(mapaRitmoSim)||400);
   let html='';
   const desenhar=(nos,pai,nivel,visivel,mod,pub)=>{
     nos.forEach(no=>{
@@ -9441,14 +9469,41 @@ function renderCardMapa(){
     });
   };
   desenhar(mapa,'',1,true,'','');
-  const botao=`<button class="mapa-btn-editar" onclick="alternarEdicaoMapa()">${mapaEditando?'OK':'Editar'}</button>`;
+  const botao=`${mapaEditando?'':`<button class="mapa-btn-editar mapa-btn-estimar${mapaEstimando?' ativo':''}" onclick="alternarEstimarMapa()">Estimar</button>`}<button class="mapa-btn-editar" onclick="alternarEdicaoMapa()">${mapaEditando?'OK':'Editar'}</button>`;
+  const fixos=[300,350,400,450];
+  const ehOutro=mapaRitmoSim!=='meu'&&!fixos.includes(Number(mapaRitmoSim));
+  const ritmo=(mapaEditando||!mapaEstimando)?'':`<div class="mapa-ritmo">
+      <span class="mapa-ritmo-rot">Ritmo</span>
+      ${fixos.map(v=>`<button class="filter-btn${Number(mapaRitmoSim)===v&&mapaRitmoSim!=='meu'?' active':''}" onclick="escolherRitmoMapa(${v})">${v}</button>`).join('')}
+      <button class="filter-btn${mapaRitmoSim==='meu'?' active':''}" onclick="escolherRitmoMapa('meu')"${meuCpm?'':' disabled'}>Meu: ${meuCpm||'—'}</button>
+      <button class="filter-btn${ehOutro?' active':''}" onclick="outroRitmoMapa()">${ehOutro?Number(mapaRitmoSim):'Outro'}</button>
+    </div>`;
   return `<div class="card-inicio" id="mapa-card">
     ${sectionTitle('Mapa de estudo','livro','#E6F1FB','#202A45',{direita:botao})}
-    <div class="mapa-lista${mapaEditando?' mapa-editando':''}" id="mapa-lista">
-      <div class="mapa-cab"><div>Nome</div><div>Caracteres</div><div class="mapa-col-extra">CPM</div><div class="mapa-col-extra">Tempo</div><div>Lido</div><div class="mapa-col-extra">Horas</div><div class="mapa-col-extra">Acertos</div></div>
+    ${ritmo}
+    <div class="mapa-lista${mapaEditando?' mapa-editando':''}${mapaEstimando&&!mapaEditando?' mapa-estimando':''}" id="mapa-lista">
+      <div class="mapa-cab"><div>Nome</div><div>Caracteres</div><div class="mapa-col-extra">CPM</div><div class="mapa-col-extra">Tempo</div><div class="mapa-previsto">Previsto</div><div class="mapa-lido">Lido</div><div class="mapa-col-extra">Horas</div><div class="mapa-col-extra">Acertos</div></div>
       ${html}
     </div>
   </div>`;
+}
+// SIMULADOR DE RITMO (29 Nov 2026): a coluna "Previsto" é caracteres ÷ CPM escolhido, em todo nível
+// do mapa (capítulo, publicação, pasta, módulo), lidos ou não — pra ter noção do volume de cada
+// matéria. "Meu" usa o CPM médio real de todas as leituras de capítulo inteiro. Escolha lembrada.
+let mapaRitmoSim=(()=>{ try{ const v=localStorage.getItem('pscpp_mapa_cpm'); return v==='meu'?'meu':(Number(v)>0?Number(v):400); }catch(e){ return 400; } })();
+let mapaCpmUsado=400, mapaEstimando=false;
+function alternarEstimarMapa(){ mapaEstimando=!mapaEstimando; redesenharMapa(); }
+function escolherRitmoMapa(v){
+  mapaRitmoSim=v;
+  try{ localStorage.setItem('pscpp_mapa_cpm',String(v)); }catch(e){}
+  redesenharMapa();
+}
+function outroRitmoMapa(){
+  abrirTextoModal({titulo:'Ritmo de leitura',sub:'Caracteres por minuto',valor:String(mapaCpmUsado),tipo:'number'},texto=>{
+    const v=parseInt(texto,10);
+    if(!(v>0)){ mostrarAviso('Número inválido','Informe quantos caracteres por minuto, a partir de 1.'); return; }
+    escolherRitmoMapa(v);
+  });
 }
 function redesenharMapa(){
   const el=document.getElementById('mapa-card');
@@ -9572,6 +9627,59 @@ function pressionarMapa(ev,linha){
   window.addEventListener('pointerup',cancelar);
   window.addEventListener('pointercancel',cancelar);
   window.addEventListener('pointermove',mexeu);
+}
+// FILA DE ESTUDO PELO MAPA (29 Nov 2026): segurar 0,6 s numa publicação ou num capítulo do mapa
+// pergunta se quer pôr na Fila de estudo. Publicação entra inteira; capítulo entra só ele. O
+// toque simples continua igual (abre o Estudar no capítulo, abre/fecha a pasta na publicação).
+let pressaoMapaId=null, pressaoMapaDisparou=false, pressaoMapaXY=[0,0], filaMapaAlvo=null;
+function _pontoToque(ev){ const t=ev.touches&&ev.touches[0]?ev.touches[0]:ev; return [t.clientX,t.clientY]; }
+function _iniciarPressaoMapa(ev){
+  if(mapaEditando) return;
+  const linha=ev.target.closest&&ev.target.closest('.mapa-linha');
+  if(!linha||ev.target.closest('.mapa-acao,.mapa-chars-editavel')) return;
+  if(linha.dataset.tipo!=='cap'&&linha.dataset.tipo!=='pub') return;
+  pressaoMapaDisparou=false;
+  pressaoMapaXY=_pontoToque(ev);
+  clearTimeout(pressaoMapaId);
+  pressaoMapaId=setTimeout(()=>{ pressaoMapaId=null; pressaoMapaDisparou=true; pedirFilaEstudoMapa(linha); },600);
+}
+function _moverPressaoMapa(ev){
+  if(!pressaoMapaId) return;
+  const [x,y]=_pontoToque(ev);
+  if(Math.abs(x-pressaoMapaXY[0])>8||Math.abs(y-pressaoMapaXY[1])>8) _cancelarPressaoMapa();
+}
+function _cancelarPressaoMapa(){ clearTimeout(pressaoMapaId); pressaoMapaId=null; }
+document.addEventListener('touchstart',_iniciarPressaoMapa,{passive:true});
+document.addEventListener('mousedown',_iniciarPressaoMapa);
+document.addEventListener('touchmove',_moverPressaoMapa,{passive:true,capture:true});
+document.addEventListener('mousemove',_moverPressaoMapa,{passive:true,capture:true});
+['touchend','touchcancel','mouseup','scroll'].forEach(t=>document.addEventListener(t,_cancelarPressaoMapa,{passive:true,capture:true}));
+// O clique que vem logo depois do long-press não pode abrir o Estudar nem abrir/fechar a pasta.
+document.addEventListener('click',ev=>{ if(pressaoMapaDisparou&&ev.target.closest&&ev.target.closest('.mapa-linha')){ ev.stopPropagation(); ev.preventDefault(); pressaoMapaDisparou=false; } },true);
+document.addEventListener('contextmenu',ev=>{ if(ev.target.closest&&ev.target.closest('.mapa-linha')) ev.preventDefault(); });
+function pedirFilaEstudoMapa(linha){
+  const {mod,pub,tipo}=linha.dataset;
+  const capitulo=tipo==='cap'?String(linha.dataset.cap||''):'';
+  if(!mod||!pub) return;
+  const rotuloCap=tipo==='cap'?(linha.dataset.caprot||linha.querySelector('.mapa-t').textContent):'';
+  const rotulo=nomePub(pub)+(rotuloCap?' – '+rotuloCap:'');
+  if((filaEstudo||[]).some(f=>f.modulo===mod&&f.publicacao===pub&&String(f.capitulo||'')===capitulo)){
+    mostrarAviso('Já está na fila',`${rotulo} já está na fila de estudo.`); return;
+  }
+  filaMapaAlvo={modulo:mod,publicacao:pub,capitulo};
+  abrirConfirmacao('fila','', 'filaEstudoMapa',`Adicionar <b>${escapeHtml(rotulo)}</b> à fila de estudo?`);
+}
+async function adicionarEstudoDoMapa(){
+  const alvo=filaMapaAlvo; filaMapaAlvo=null;
+  if(!alvo) return;
+  try{
+    const {error}=await sbDados.from('fila_estudo').insert(alvo);
+    if(error) throw error;
+    await loadData(['fila_estudo']);
+  }catch(e){
+    console.error('Fila de estudo (mapa):',e);
+    mostrarAviso('Não deu para adicionar','Tente de novo em instantes.');
+  }
 }
 function tocarCapituloMapa(ev,linha){
   if(mapaEditando) return;
@@ -10201,6 +10309,7 @@ function confirmarFeitoSim(){
   else if(tipo==='revisao') concluirRevisao(id);
   else if(tipo==='excluirQuestao') excluirQuestaoDoBanco(id);
   else if(tipo==='revisarTudo') estudarTudoRevisar(id);
+  else if(tipo==='filaEstudoMapa') adicionarEstudoDoMapa();
 }
 
 async function marcarEventoFeito(eventoId){
@@ -10474,7 +10583,9 @@ function renderPlanoAcao(){
 }
 
 function renderAtividades(){
-  if(abaDesempenho==='inicio') return renderPlanoAcao();
+  // Início (29 Nov 2026): deixou de ser o plano de ação e passou a ser o mesmo painel das outras
+  // duas sub-abas, somando simulados e cadernos do Pilotquest. renderPlanoAcao fica no código,
+  // sem uso, caso volte.
 
   const lista=atividadesFiltradas();
   const comAprv=lista.filter(a=>a.aproveitamento);
@@ -10487,9 +10598,10 @@ function renderAtividades(){
   const errosQ=questoesFiltradas.filter(q=>q.status==='Errei').length;
   // O dropdown de curso lista só o que existe DENTRO da sub-aba atual — oferecer "Pilotquest"
   // na aba de Provas (ou o contrário) daria sempre lista vazia.
+  const semFlash=atividadesSemFlash();
   const escopo=abaDesempenho==='pilotquest'
-    ? atividades.filter(a=>a.curso===CURSO_PILOTQUEST)
-    : (abaDesempenho==='simulados' ? atividades.filter(a=>a.curso!==CURSO_PILOTQUEST) : atividades);
+    ? semFlash.filter(a=>a.curso===CURSO_PILOTQUEST)
+    : (abaDesempenho==='simulados' ? semFlash.filter(a=>a.curso!==CURSO_PILOTQUEST) : semFlash);
   const cursos=[...new Set(escopo.map(a=>a.curso).filter(Boolean))];
   const tipos=[...new Set(escopo.map(a=>a.tipo).filter(Boolean))];
 
