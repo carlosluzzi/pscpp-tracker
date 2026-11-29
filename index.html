@@ -4538,6 +4538,8 @@ function mostrarDiaAnalise(key){
     }).join('');
     corpo.innerHTML=`<div style="font-size:var(--fs-d);color:#333;margin-bottom:8px">Total: <strong>${fmtDur(total)}</strong></div>${itens}`;
   }
+  // Registrar uma sessão direto do dia tocado, já com a data dele (Carlos, 29 Nov 2026).
+  corpo.innerHTML+=`<button class="modal-btn modal-btn-nao" style="width:100%;margin-top:12px" onclick="document.getElementById('ver-questao-modal').style.display='none';abrirRegistroManual('${key}')">+ Registrar sessão neste dia</button>`;
   document.getElementById('ver-questao-modal').style.display='flex';
 }
 
@@ -7776,13 +7778,13 @@ async function confirmarSalvarTimer(){
   }
 }
 
-function abrirRegistroManual(){
+function abrirRegistroManual(dataPadrao){
   document.getElementById('registro-manual-modulo').innerHTML='<option value="">Selecione o módulo</option>'+[...modulosPscpp].sort((a,b)=>a.localeCompare(b,'pt')).map(m=>`<option value="${m}">${m}</option>`).join('');
   atualizarPublicacoesRegistroManual();
   document.getElementById('registro-manual-duracao').value='';
   document.getElementById('registro-manual-caracteres').value='';
   atualizarCamposRegistroManual();
-  document.getElementById('registro-manual-data').value=chaveDia(new Date());
+  document.getElementById('registro-manual-data').value=dataPadrao||chaveDia(new Date());
   document.getElementById('registro-manual-modal').style.display='flex';
 }
 function atualizarPublicacoesRegistroManual(){
