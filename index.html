@@ -1161,7 +1161,10 @@ body.em-refeicao .tf-chuva-btn.ligada{color:#FFFFFF!important}
 .mapa-cab,.mapa-linha{display:grid;grid-template-columns:minmax(0,1fr) 96px repeat(5,72px);align-items:center}
 /* Simulador de ritmo (29 Nov 2026): o mapa fica como sempre; o botão Estimar mostra os botões de
    CPM e a coluna Previsto (no celular ela toma o lugar de Lido). */
-.mapa-estimando .mapa-cab,.mapa-estimando .mapa-linha{grid-template-columns:minmax(0,1fr) 96px repeat(6,72px)}
+/* Estimando: Lido, Horas e Acertos saem (não fazem sentido numa estimativa) — fica Nome, Caracteres,
+   CPM, Tempo e Previsto. */
+.mapa-estimando .mapa-cab,.mapa-estimando .mapa-linha{grid-template-columns:minmax(0,1fr) 96px repeat(3,72px)}
+.mapa-estimando .mapa-real{display:none!important}
 .mapa-previsto{display:none!important}
 .mapa-estimando .mapa-cab>.mapa-previsto{display:flex!important}
 .mapa-estimando .mapa-linha>.mapa-previsto{display:block!important}
@@ -1243,7 +1246,6 @@ body.em-refeicao .tf-chuva-btn.ligada{color:#FFFFFF!important}
 .revisar-atualizar.girando svg{animation:ptr-girar 0.8s linear infinite}
 @media(max-width:767px){
   .mapa-cab,.mapa-linha,.mapa-estimando .mapa-cab,.mapa-estimando .mapa-linha{grid-template-columns:minmax(0,1fr) 84px 72px}
-  .mapa-estimando .mapa-lido{display:none}
   .mapa-ritmo-rot{display:none}
   .rev-cab,.rev-linha{grid-template-columns:minmax(0,1fr) auto 56px}
   .rev-card-topo{padding-left:18px}.rev-cap{padding-left:18px}
@@ -9442,9 +9444,9 @@ function mapaLinha(no,{k,pai,nivel,visivel,mod,pub,irmaos}){
     <div class="mapa-num mapa-col-extra">${mapaCpm(no)}</div>
     <div class="mapa-num mapa-col-extra">${no.lm>0?mapaHoraMinuto(no.lm):'—'}</div>
     <div class="mapa-num mapa-previsto">${no.chars&&mapaCpmUsado>0?mapaHoraMinuto(no.chars/mapaCpmUsado):'—'}</div>
-    <div class="mapa-num mapa-lido">${no.lidoTxt}</div>
-    <div class="mapa-num mapa-col-extra">${mapaHoras(no.minutos)}</div>
-    <div class="mapa-num mapa-col-extra${pct!=null&&pct<65?' mapa-baixo':''}">${pct==null?'—':pct+'%'}</div>
+    <div class="mapa-num mapa-lido mapa-real">${no.lidoTxt}</div>
+    <div class="mapa-num mapa-col-extra mapa-real">${mapaHoras(no.minutos)}</div>
+    <div class="mapa-num mapa-col-extra mapa-real${pct!=null&&pct<65?' mapa-baixo':''}">${pct==null?'—':pct+'%'}</div>
     <div class="mapa-acao${podeRenomear?'':' mapa-sem-acao'}" onclick="event.stopPropagation();renomearNoMapa(this)">${MAPA_LAPIS}</div>
     <div class="mapa-acao mapa-pegador${podeMover?'':' mapa-sem-acao'}" onclick="event.stopPropagation()" onpointerdown="iniciarArrastoMapa(event,this)">${MAPA_PEGADOR}</div>
   </div>`;
@@ -9482,7 +9484,7 @@ function renderCardMapa(){
     ${sectionTitle('Mapa de estudo','livro','#E6F1FB','#202A45',{direita:botao})}
     ${ritmo}
     <div class="mapa-lista${mapaEditando?' mapa-editando':''}${mapaEstimando&&!mapaEditando?' mapa-estimando':''}" id="mapa-lista">
-      <div class="mapa-cab"><div>Nome</div><div>Caracteres</div><div class="mapa-col-extra">CPM</div><div class="mapa-col-extra">Tempo</div><div class="mapa-previsto">Previsto</div><div class="mapa-lido">Lido</div><div class="mapa-col-extra">Horas</div><div class="mapa-col-extra">Acertos</div></div>
+      <div class="mapa-cab"><div>Nome</div><div>Caracteres</div><div class="mapa-col-extra">CPM</div><div class="mapa-col-extra">Tempo</div><div class="mapa-previsto">Previsto</div><div class="mapa-lido mapa-real">Lido</div><div class="mapa-col-extra mapa-real">Horas</div><div class="mapa-col-extra mapa-real">Acertos</div></div>
       ${html}
     </div>
   </div>`;
