@@ -736,6 +736,24 @@ body.timer-fullscreen-ativo #wakelock-video{left:50%;top:auto;bottom:calc(env(sa
 
 /* MODULOS EXPANDIVEIS */
 .mod-card{background:#fff;border:0.5px solid #eee;box-shadow:0 1px 3px rgba(0,0,0,0.04);border-radius:12px;overflow:hidden;margin-bottom:10px}
+.dia-cab,.dia-linha{display:grid;grid-template-columns:minmax(0,1fr) 84px;align-items:center;gap:8px}
+.dia-cab{font-size:var(--fs-a);color:#888;padding:0 0 4px;border-bottom:0.5px solid #eee}
+.dia-cab span:last-child,.dia-tempo{text-align:right}
+.dia-linha{padding:8px 0;border-bottom:0.5px solid #f0f0ee;font-size:var(--fs-d);color:#111}
+.dia-grupo{background:#F7F7F5;margin:0 -10px;padding:9px 10px;font-weight:600;color:#202A45}
+.dia-grupo .dia-tempo{font-weight:600;color:#111}
+.dia-mod{padding-left:12px;font-weight:600;cursor:pointer}
+.dia-mod .dia-tempo{font-weight:400;color:#555}
+.dia-seta{display:inline-block;width:16px;color:#888;transition:transform .15s}
+.dia-mod.fechado .dia-seta{transform:rotate(-90deg)}
+.dia-mod-corpo.fechado{display:none}
+.dia-pub{padding-left:40px}
+.dia-pub .dia-tempo,.dia-sess .dia-tempo{color:#888}
+.dia-sess{padding-left:52px;font-size:var(--fs-c);color:#666;padding-top:5px;padding-bottom:5px}
+.dia-nome{min-width:0}
+.dia-det{display:block;font-size:var(--fs-a);color:#999;margin-top:2px}
+.dia-clicavel{cursor:pointer}
+@media(hover:hover){.dia-clicavel:hover{background:#FAFAF8}}
 .mod-card-unico{background:#fff;border:0.5px solid #eee;box-shadow:0 1px 3px rgba(0,0,0,0.04);border-radius:12px;overflow:hidden;margin-bottom:10px}
 .mod-linha+.mod-linha{border-top:0.5px solid #e0e0e0}
 .mod-detail{padding:10px 14px 18px 24px;display:none;flex-direction:column;gap:10px}
@@ -4514,6 +4532,62 @@ function navegarMesAnalise(delta){
 
 // Clique num dia do calendario: mostra o que foi estudado naquele dia. Usa o mesmo toast do
 // resto do app em vez de alert() nativo, que quebraria o visual.
+// Dia do calendário em escadinha (modelo 4, Carlos 29 Nov 2026): origem > matéria > publicação,
+// cada uma uma vez só, com o tempo somado na coluna da direita. Sessão que veio de um curso ou do
+// Pilotquest fica sob a logo dele; as outras ficam sob o próprio tipo (Leitura, Revisão,
+// Simulado, Exercício). No Pilotquest é sempre exercício, então a linha não repete isso.
+function renderDiaAgrupado(doDia){
+  const soma=l=>l.reduce((a,s)=>a+(s.duracaoMinutos||0),0);
+  const grupos=new Map();
+  doDia.forEach(s=>{
+    const g=s.origem?'o:'+s.origem:'t:'+(s.tipo||'Estudo');
+    if(!grupos.has(g)) grupos.set(g,[]);
+    grupos.get(g).push(s);
+  });
+  const ordenados=[...grupos.entries()].sort((a,b)=>soma(b[1])-soma(a[1]));
+  let html=`<div class="dia-cab"><span>Matéria</span><span>Tempo</span></div>`;
+  let idx=0;
+  ordenados.forEach(([g,lista])=>{
+    const ehOrigem=g.startsWith('o:'), nome=g.slice(2);
+    const titulo=ehOrigem&&logosCursos[nome]
+      ?`<img src="${logosCursos[nome]}" alt="${escapeHtml(nome)}" style="height:${nome===CURSO_PILOTQUEST?22:18}px;width:auto;aspect-ratio:${proporcaoLogosCursos[nome]||4.4};display:block">`
+      :`<span>${escapeHtml(nome)}</span>`;
+    html+=`<div class="dia-linha dia-grupo"><span class="dia-nome">${titulo}</span><span class="dia-tempo">${fmtDur(soma(lista))}</span></div>`;
+    const mods=new Map();
+    lista.forEach(s=>{ const m=nomeModuloSessao(s); if(!mods.has(m)) mods.set(m,[]); mods.get(m).push(s); });
+    [...mods.entries()].sort((a,b)=>soma(b[1])-soma(a[1])).forEach(([mod,ms])=>{
+      const id='diam'+(idx++);
+      html+=`<div class="dia-linha dia-mod" onclick="this.classList.toggle('fechado');document.getElementById('${id}').classList.toggle('fechado')"><span class="dia-nome"><span class="dia-seta">▾</span>${escapeHtml(mod)}</span><span class="dia-tempo">${fmtDur(soma(ms))}</span></div><div class="dia-mod-corpo" id="${id}">`;
+      const pubs=new Map();
+      ms.forEach(s=>{ const p=s.publicacao||(s.tipo==='Simulado'?(s.nomeSimulado||'Simulado geral'):(s.tipo||'—')); if(!pubs.has(p)) pubs.set(p,[]); pubs.get(p).push(s); });
+      [...pubs.entries()].sort((a,b)=>soma(b[1])-soma(a[1])).forEach(([pub,ps])=>{
+        const detalhe=s=>{
+          const partes=[];
+          if(ehOrigem&&nome!==CURSO_PILOTQUEST&&s.tipo) partes.push(s.tipo.toLowerCase());
+          const info=bibliografia.find(b=>b.nome===s.publicacao&&b.modulo===s.modulo);
+          if(s.capitulo) partes.push(formatarCapituloExibicao(info,s.capitulo));
+          const r=(s.caracteresLidos>0&&s.duracaoMinutos>0)?Math.round(s.caracteresLidos/s.duracaoMinutos):null;
+          if(r) partes.push(r.toLocaleString('pt-BR')+' car/min');
+          return partes.join(' · ');
+        };
+        const nomePubTxt=s0=>s0.publicacao?nomePub(s0.publicacao):pub;
+        const editar=id=>`onclick="document.getElementById('ver-questao-modal').style.display='none';abrirEditarSessao('${id}')"`;
+        if(ps.length===1){
+          const d=detalhe(ps[0]);
+          html+=`<div class="dia-linha dia-pub dia-clicavel" ${editar(ps[0].id)}><span class="dia-nome">${escapeHtml(nomePubTxt(ps[0]))}${d?`<span class="dia-det">${escapeHtml(d)}</span>`:''}</span><span class="dia-tempo">${fmtDur(ps[0].duracaoMinutos)}</span></div>`;
+        }else{
+          html+=`<div class="dia-linha dia-pub"><span class="dia-nome">${escapeHtml(nomePubTxt(ps[0]))}</span><span class="dia-tempo">${fmtDur(soma(ps))}</span></div>`;
+          ps.forEach(s=>{
+            const d=detalhe(s);
+            html+=`<div class="dia-linha dia-sess dia-clicavel" ${editar(s.id)}><span class="dia-nome">${fmtDur(s.duracaoMinutos)}${d?` · ${escapeHtml(d)}`:''}</span><span class="dia-tempo"></span></div>`;
+          });
+        }
+      });
+      html+=`</div>`;
+    });
+  });
+  return `<div style="font-size:var(--fs-d);color:#333;margin-bottom:8px">Total: <strong>${fmtDur(soma(doDia))}</strong></div>${html}`;
+}
 function mostrarDiaAnalise(key){
   const doDia=(sessoesEstudo||[]).filter(s=>s.data===key);
   document.getElementById('ver-questao-titulo').textContent=fmtData(key);
@@ -4521,22 +4595,7 @@ function mostrarDiaAnalise(key){
   if(!doDia.length){
     corpo.innerHTML=`<div class="empty" style="padding:20px 8px">Sem estudo registrado neste dia.</div>`;
   }else{
-    const total=doDia.reduce((a,s)=>a+(s.duracaoMinutos||0),0);
-    const itens=doDia.map(s=>{
-      const r=(s.caracteresLidos>0&&s.duracaoMinutos>0)?Math.round(s.caracteresLidos/s.duracaoMinutos):null;
-      const pubInfoDia=bibliografia.find(b=>b.nome===s.publicacao&&b.modulo===s.modulo);
-      const rotuloCapDia=s.capitulo?` • ${formatarCapituloExibicao(pubInfoDia,s.capitulo)}`:'';
-      // Também clicável aqui: a sessão errada pode ser encontrada por qualquer caminho, e ter
-      // que voltar ao histórico para corrigir seria um passo a mais sem motivo.
-      return `<div class="quad-item prox-item-clicavel" onclick="document.getElementById('ver-questao-modal').style.display='none';abrirEditarSessao('${s.id}')">
-        <span class="quad-tag tag-tempo">${fmtDur(s.duracaoMinutos)}</span>
-        <div class="quad-txt">
-          <div class="quad-nome">${nomeModuloSessao(s)}${s.publicacao?' – '+nomePub(s.publicacao):''}${seloOrigem(s)}</div>
-          <div class="quad-det">${s.tipo}${rotuloCapDia}${r?' • '+r.toLocaleString('pt-BR')+' car/min':''}</div>
-        </div>
-      </div>`;
-    }).join('');
-    corpo.innerHTML=`<div style="font-size:var(--fs-d);color:#333;margin-bottom:8px">Total: <strong>${fmtDur(total)}</strong></div>${itens}`;
+    corpo.innerHTML=renderDiaAgrupado(doDia);
   }
   // Registrar uma sessão direto do dia tocado, já com a data dele (Carlos, 29 Nov 2026).
   corpo.innerHTML+=`<button class="modal-btn modal-btn-nao" style="width:100%;margin-top:12px" onclick="document.getElementById('ver-questao-modal').style.display='none';abrirRegistroManual('${key}')">+ Registrar sessão neste dia</button>`;
