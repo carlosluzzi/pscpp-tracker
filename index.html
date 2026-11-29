@@ -11047,6 +11047,25 @@ function renderModsCards(qs){
   return linhas?`${barraFiltro}${linhas}`:'';
 }
 
+// Posição de um capítulo no livro, para desempate: capítulo/seção/título numerado (arábico ou romano)
+// vem primeiro, pelo número; anexo, apêndice e afins vêm depois, também pelo número/letra.
+function chaveOrdemCapitulo(cap){
+  const t=String(cap||'').trim();
+  const ehAnexo=/^(anexo|annex|ap[êe]ndice|appendix|apêndices|anexos)/i.test(t);
+  const resto=t.replace(/^(cap[íi]tulo|chapter|se[çc][ãa]o|section|t[íi]tulo|parte?|anexos?|annex|ap[êe]ndices?|appendix)\s*/i,'');
+  let num=NaN;
+  const mNum=resto.match(/^\d+(?:\.\d+)?/);
+  if(mNum) num=parseFloat(mNum[0]);
+  else if(/^[IVXLCDM]+\b/i.test(resto)){
+    const r=resto.match(/^[IVXLCDM]+/i)[0].toUpperCase(), v={I:1,V:5,X:10,L:50,C:100,D:500,M:1000};
+    num=0; for(let i=0;i<r.length;i++){ const a=v[r[i]],b=v[r[i+1]]||0; num+=a<b?-a:a; }
+  }else if(/^[A-Z]\b/i.test(resto)) num=resto.toUpperCase().charCodeAt(0)-64;
+  return {grupo:ehAnexo?1:0,num:isNaN(num)?Infinity:num,txt:t};
+}
+function compararOrdemCapitulo(a,b){
+  const x=chaveOrdemCapitulo(a), y=chaveOrdemCapitulo(b);
+  return (x.grupo-y.grupo)||(x.num-y.num)||x.txt.localeCompare(y.txt,'pt',{numeric:true});
+}
 function renderPubsCards(qs,prefixoId){
   const pubs=[...new Set(qs.map(q=>q.publicacao).filter(Boolean))];
   // Livros ordenados pela PROPORÇÃO de erro (não quantidade absoluta) — um livro com 1/1 errada
@@ -11076,7 +11095,9 @@ function renderPubsCards(qs,prefixoId){
     const capsOrdenados=[...capsAgrupadosMap.entries()].sort((a,b)=>{
       const errA=(a[1].length-a[1].filter(isAcerto).length)/a[1].length;
       const errB=(b[1].length-b[1].filter(isAcerto).length)/b[1].length;
-      return errB-errA;
+      // Empate no erro: ordem do livro — capítulos pelo número, e anexo/apêndice depois deles
+      // (Carlos, 29 Nov 2026).
+      return (errB-errA)||compararOrdemCapitulo(a[1][0].capitulo,b[1][0].capitulo);
     });
     const pubCapUnico=capsOrdenados.length===1&&pqs.every(q=>!q.capitulo||q.capitulo==='Único');
     const caps=capsOrdenados.map(([capitulo,capQs],capIdx)=>{
@@ -11123,7 +11144,7 @@ function renderPubsCards(qs,prefixoId){
         <div class="cap-group-header" onclick="toggleCap('${capId}')">
           <span class="cap-loc">${capitulo}</span>
           <div class="cap-group-right">
-            <span class="cap-group-resumo">${acCap}/${capQs.length}</span>
+            <span class="cap-group-resumo">${acCap}/${capQs.length}</span><span class="pub-pp" style="color:${fc(Math.round(acCap/capQs.length*100))}">${Math.round(acCap/capQs.length*100)}%</span>
             <span class="chev" id="cchev-${capId}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
           </div>
         </div>
