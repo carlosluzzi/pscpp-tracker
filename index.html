@@ -1002,6 +1002,19 @@ body.timer-fullscreen-ativo #wakelock-video{left:50%;top:auto;bottom:calc(env(sa
 @media(hover:hover){.sessao-excluir:hover{color:#A32D2D}}
 .cap-row-q .cap-tit{flex:1;min-width:0}
 .q-ponto{width:7px;height:7px;border-radius:50%;flex-shrink:0;display:inline-block}
+/* Linha da questão (29 Nov 2026): origem + resultado escritos, a linha inteira abre a questão; o
+   assunto principal vira etiqueta à direita que filtra a lista por ele. */
+.q-origem{font-size:var(--fs-c);color:#111;flex-shrink:0;white-space:nowrap}
+/* Sem espaço (celular), resultado e etiqueta descem pra uma segunda linha, alinhados à direita,
+   em vez de cortar o texto. */
+.cap-row-q{flex-wrap:wrap;row-gap:3px}
+.q-resultado{font-size:var(--fs-c);color:#888;margin-left:auto;white-space:nowrap}
+.q-assunto-chip{font-size:var(--fs-a);color:#2D6A53;background:#EDF4F0;border:0.5px solid #B8D9CC;border-radius:6px;padding:2px 7px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.assunto-filtro-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:var(--fs-c);color:#2D6A53;background:#EDF4F0;border:0.5px solid #B8D9CC;border-radius:10px;padding:8px 12px}
+.assunto-filtro-bar b{font-weight:600}
+.assunto-filtro-limpar{margin-left:auto;background:none;border:none;color:#2D6A53;font-size:var(--fs-c);font-weight:600;cursor:pointer;font-family:inherit}
+.vq-assunto{font-size:var(--fs-c);color:#888;margin:6px 0 10px;cursor:pointer}
+.vq-assunto b{color:#2D6A53;font-weight:600}
 @media(hover:hover){.cap-row-q:hover{background:#FAFAF8}}
 .acoes-rotulo{font-size:var(--fs-a);color:#888;margin-bottom:6px;font-weight:600}
 .acoes-duvida{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
@@ -10954,7 +10967,30 @@ function fmtDataCurta(d){
   const meses=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
   return `${day}/${meses[parseInt(m,10)-1]}`;
 }
+// Filtro por assunto principal (29 Nov 2026): tocar na etiqueta de assunto de uma questão mostra
+// só as questões com aquele assunto, já com tudo aberto. Vale até limpar.
+let filtroAssuntoDesemp=null;
+function filtrarAssuntoDesempenho(a){ filtroAssuntoDesemp=a||null; renderTab(tabAtual,true); }
+function limparFiltroAssunto(){ filtroAssuntoDesemp=null; renderTab(tabAtual,true); }
+// Nome curto da atividade de uma questão, como aparece nas listas ("SIMULADO 223", "Meteorologia").
+function rotuloAtivQuestao(q){
+  const a=atividades.find(x=>x.nome===q.idAtividade);
+  return a?tituloAtiv(a):nomeExibAtiv(q.idAtividade);
+}
+let pubsComOrigem=false;
 function renderModsCards(qs){
+  // Várias atividades na mesma tela (painel do Desempenho): cada linha diz de qual caderno veio.
+  // Dentro de uma atividade só, basta o número da questão.
+  pubsComOrigem=new Set(qs.map(q=>q.idAtividade)).size>1;
+  let barraFiltro='';
+  if(filtroAssuntoDesemp){
+    const n=qs.filter(q=>q.assuntoPrincipal===filtroAssuntoDesemp).length;
+    if(n){
+      qs=qs.filter(q=>q.assuntoPrincipal===filtroAssuntoDesemp);
+      barraFiltro=`<div class="assunto-filtro-bar">Assunto: <b>${escapeHtml(filtroAssuntoDesemp)}</b> · ${n} ${n===1?'questão':'questões'}<button class="assunto-filtro-limpar" onclick="limparFiltroAssunto()">Limpar ✕</button></div>`;
+    }else filtroAssuntoDesemp=null;
+  }
+  const abertoFiltro=filtroAssuntoDesemp?' open':'';
   const mods=['Manobrabilidade','Arte Naval','Navegação em Águas Restritas','Legislação','Meteorologia e Oceanografia','Comunicações','Conhecimentos Gerais'];
   const linhas=mods.map((m,i)=>{
     const mqs=qs.filter(q=>q.modulo===m);
@@ -10971,12 +11007,12 @@ function renderModsCards(qs){
         <div class="bbg"><div class="bf" style="width:${pct}%;background:${c}"></div></div>
         <span class="mac">${ac}/${mqs.length} acertos</span>
       </div>
-      <div class="mod-detail" id="mdet${i}">
+      <div class="mod-detail${abertoFiltro}" id="mdet${i}">
         ${renderPubsCards(mqs,'m'+i)}
       </div>
     </div>`;
   }).join('');
-  return linhas?`<div class="mod-card-unico">${linhas}</div>`:'';
+  return linhas?`${barraFiltro}<div class="mod-card-unico">${linhas}</div>`:'';
 }
 
 function renderPubsCards(qs,prefixoId){
@@ -11035,16 +11071,21 @@ function renderPubsCards(qs,prefixoId){
       // da outra visualmente — não é o número real, só uma contagem local.
       const questoesHtml=capQsOrdenadas.map(q=>{
         const si=statusInfo(q);
-        // Só o assunto principal como rótulo — o tipo de questão diz do formato, não do tema,
-        // e misturar os dois na mesma coluna confundiria o que a linha representa.
-        // O resultado vira um ponto colorido alinhado ao texto, sem ocupar largura.
-        const temNota=q.assuntoPrincipal&&notasAssunto[q.assuntoPrincipal];
-        const assuntoHtml=q.assuntoPrincipal
-          ?`<span class="cap-tit cap-tit-edit" onclick="event.stopPropagation();abrirEditarAssunto('${q.id}')">${escapeHtml(q.assuntoPrincipal.charAt(0).toUpperCase()+q.assuntoPrincipal.slice(1))}${temNota?' <span class="assunto-tem-nota">📝</span>':''}</span>`
-          :`<span class="cap-tit cap-tit-add" onclick="event.stopPropagation();abrirEditarAssunto('${q.id}')">+ assunto principal</span>`;
+        // Linha escrita (29 Nov 2026): de onde é a questão + o que marcou. A linha inteira abre a
+        // questão; o assunto principal, quando existe, é uma etiqueta que filtra por ele.
+        const num='Q'+String(q.questao||'').padStart(2,'0');
+        const origem=pubsComOrigem?`${escapeHtml(rotuloAtivQuestao(q))} · ${num}`:num;
+        const L=v=>v?String(v).toUpperCase():'–';
+        const resultado=q.status==='Anulada'?'anulada'
+          :(q.suaResposta&&q.gabarito&&L(q.suaResposta)===L(q.gabarito))?`acertou ${L(q.suaResposta)}`
+          :`marcou ${L(q.suaResposta)} · certa ${L(q.gabarito)}`;
+        const chip=q.assuntoPrincipal
+          ?`<span class="q-assunto-chip" data-a="${escapeHtml(q.assuntoPrincipal)}" onclick="event.stopPropagation();filtrarAssuntoDesempenho(this.dataset.a)">${escapeHtml(q.assuntoPrincipal)}</span>`:'';
         return `<div class="cap-row cap-row-q" onclick="abrirVerQuestaoCompleta('${q.id}')">
         <span class="q-ponto" style="background:${si.color}"></span>
-        ${assuntoHtml}
+        <span class="q-origem">${origem}</span>
+        <span class="q-resultado">${resultado}</span>
+        ${chip}
       </div>`;
       }).join('');
       return `<div class="cap-group">
@@ -11055,7 +11096,7 @@ function renderPubsCards(qs,prefixoId){
             <span class="chev" id="cchev-${capId}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
           </div>
         </div>
-        <div class="cap-group-detail" id="cdet-${capId}">${questoesHtml}</div>
+        <div class="cap-group-detail${filtroAssuntoDesemp?' open':''}" id="cdet-${capId}">${questoesHtml}</div>
       </div>`;
     }).join('');
     return `<div class="pub-block">
@@ -11067,7 +11108,7 @@ function renderPubsCards(qs,prefixoId){
         </div>
       </div>
       <div class="pub-bar-bg"><div class="pub-bar-fill" style="width:${pp}%;background:${pc}"></div></div>
-      <div class="caps pub-detail" id="pdet-${pubId}">${caps}</div>
+      <div class="caps pub-detail${filtroAssuntoDesemp?' open':''}" id="pdet-${pubId}">${caps}</div>
     </div>`;
   }).join('');
 }
@@ -11126,8 +11167,11 @@ async function abrirVerQuestaoCompleta(questaoId){
          ? `<div class="vq-nota" style="background:#EAF3DE;color:#27500A">${formatCorrecaoVF(q.correcao)}</div>` : ''}`
     : `<div class="enunciado-box">${formatQuestaoCompleta(q.motivo,q)}</div>`;
 
+  // O assunto principal saiu da linha da lista; ver e editar fica aqui (29 Nov 2026).
+  const assuntoVq=ehFlash?'':`<div class="vq-assunto" onclick="abrirEditarAssunto('${q.id}')">${q.assuntoPrincipal?`Assunto: <b>${escapeHtml(q.assuntoPrincipal)}</b> ✎`:'+ assunto principal'}</div>`;
   document.getElementById('ver-questao-conteudo').innerHTML=`
     ${cabecalho}
+    ${assuntoVq}
     ${notaHtml}
     ${duvidaHtml}
     ${corpoConteudo}
