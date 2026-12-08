@@ -1495,18 +1495,16 @@ body.em-refeicao #cancelar-timer-modal .modal-btn-sim{background:#8A6B10}
 .rx-pub-nome{font-size:var(--fs-c);font-weight:600;color:#333}
 .rx-pub-num{font-size:var(--fs-b);font-weight:600;white-space:nowrap}
 .rx-fora{font-size:var(--fs-a);font-weight:400;color:#aaa}
-.rx-cels{display:flex;flex-wrap:wrap;gap:5px;align-items:stretch}
-.rx-cel{position:relative;min-width:46px;max-width:124px;padding:6px 13px 5px 9px;border-radius:8px;border:0.5px solid rgba(0,0,0,.06);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent}
-.rx-cel-larga{min-width:96px;flex:0 1 auto}
+.rx-cels{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px}
+.rx-cel{position:relative;width:100%;height:50px;min-width:0;padding:13px 3px 5px;box-sizing:border-box;border-radius:8px;border:0.5px solid rgba(0,0,0,.06);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px;cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent}
 .rx-cel-extra{border-style:dashed;border-color:rgba(0,0,0,.18)}
 .rx-cel-rot{font-size:var(--fs-c);font-weight:600;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rx-cel-num{font-size:var(--fs-a);opacity:.85;line-height:1.1}
 .rx-marca{position:absolute;top:3px;right:3px;width:9px;height:9px}
-.rx-grupo{border:1.5px solid #cfd5e2;border-radius:10px;padding:4px 5px 5px;display:flex;flex-direction:column;gap:4px}
-.rx-grupo-cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:var(--fs-a);color:#666;padding:0 2px}
+.rx-grupo{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px;border-radius:9px;box-shadow:0 0 0 4px #fff,0 0 0 5.5px #cfd5e2;margin:5px 0}
+.rx-grupo-cab{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:var(--fs-a);color:#666;padding:0 2px}
 .rx-grupo-cab b{font-size:var(--fs-b)}
-.rx-grupo-cels{display:flex;flex-wrap:wrap;gap:4px}
-.rx-grupo .rx-cel{min-width:40px}
+.rx-grupo-cels{display:contents}
 .rx-legenda{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:var(--fs-a);color:#888}
 .rx-legenda span{display:flex;align-items:center;gap:5px}
 .rx-legenda .rx-marca{position:static;width:10px;height:10px}
@@ -1546,7 +1544,6 @@ body.em-refeicao #cancelar-timer-modal .modal-btn-sim{background:#8A6B10}
 }
 @media(min-width:1100px){
   .rx-cursos{grid-template-columns:repeat(4,1fr)}
-  .rx-cel{min-width:54px}
 }
 </style>
 </head>
@@ -10884,6 +10881,27 @@ function raioxUltimaLeitura(sessCap){
 }
 var raioxNomeParte=id=>raioxRotuloCurto(id,false).replace(/^P(\d+)$/,'Parte $1');
 
+// Rótulo da CÉLULA do mapa (grade de tamanho fixo): só o número do capítulo ("2", "45", "V"),
+// "45·P4" em capítulo dividido, nunca o nome inteiro — esse aparece só no detalhe.
+function raioxRotuloCelula(cap,unico){
+  if(unico) return 'Única';
+  const t=String(cap||'').trim();
+  if(/^[\dIVXLC]+$/i.test(t)) return t;
+  if(/^cap[íi]tulo\s+[úu]nico$/i.test(t)) return 'Única';
+  if(/^\d+(\s*,\s*\d+)+$/.test(t)) return t.match(/^\d+/)[0]+'+';          // "1, 2, 3, 10" (questão de vários capítulos)
+  let m=t.match(/^(?:cap[íi]tulo|chapter|section|se[çc][ãa]o|t[íi]tulo)\s+([\dIVXLC]+)\b/i);
+  if(m) return m[1];
+  m=t.match(/^parte?\s+(\d+)/i); if(m) return 'P'+m[1];
+  m=t.match(/^(?:anexos?|annex)\s+([\w]+)/i); if(m) return 'An.'+m[1];
+  m=t.match(/^(?:ap[êe]ndices?|appendix)\s+([\w]+)/i); if(m) return 'Ap.'+m[1];
+  if(/^anexos$/i.test(t)) return 'An.';
+  m=t.match(/^(\d+)/); if(m) return m[1];                                         // "2.1 a 2.8 sem 2.6" -> "2"
+  m=t.match(/\b([IVX]+\/\d+)\b/); if(m) return m[1];                           // "Regulation V/19" -> "V/19"
+  m=t.match(/(\d{3,})/); if(m) return m[1];                                       // "A.1045(27)", "Circ.1428"
+  const pal=t.split(/\s+/).filter(w=>!/^(de|da|do|das|dos|e|a|o|aos|às|the|of|and)$/i.test(w));
+  if(pal.length>1) return pal.slice(0,3).map(w=>w[0].toUpperCase()).join('');   // "Lista de Faróis" -> "LF"
+  return t.length<=5?t:t.slice(0,4)+'.';
+}
 // Rótulo curto da célula: "Capítulo 45 – Parte 4" -> "P4"; "Capítulo 2 – ARPA" -> "ARPA";
 // "Section 5.1 to 5.6" -> "5.1–5.6"; "12" -> "12".
 function raioxRotuloCurto(cap,unico){
@@ -10936,16 +10954,17 @@ function raioxEstrutura(mod,qsMod){
         // sessão gravada no capítulo original, antes da divisão, vale para todas as partes
         const sessOrig=sessPub.filter(s=>String(s.capitulo||'')===pai);
         const todas=[...sessCap,...sessOrig];
-        const parte={tipo:'cel',id:cap,rot:raioxRotuloCurto(cap,false),nome:formatarCapituloExibicao(info,cap),
-          st:raioxStatusLeitura(todas),sess:todas,qs:[],parte:true,pai};
         let g=grupos.get(pai);
         if(!g){ g={tipo:'grupo',id:pai,nome:formatarCapituloExibicao(info,pai)||('Capítulo '+pai),partes:[],qs:[]}; grupos.set(pai,g); itens.push(g); }
+        const nParte=(String(cap).match(/[–-]\s*Parte?\s*(\d+)\s*$/i)||[])[1]||String(g.partes.length+1);
+        const parte={tipo:'cel',id:cap,rot:`${raioxRotuloCelula(pai,false)}·P${nParte}`,nome:formatarCapituloExibicao(info,cap),
+          st:raioxStatusLeitura(todas),sess:todas,qs:[],parte:true,pai};
         g.partes.push(parte);
         return;
       }
       // "Capítulo Único" na lista recebe também as questões gravadas como "Único".
       const capUnicoNomeado=/^cap[íi]tulo\s+[úu]nico$/i.test(cap);
-      itens.push({tipo:'cel',id:cap,rot:raioxRotuloCurto(cap,unico),nome:unico?rotuloCapituloUnico(info):formatarCapituloExibicao(info,cap),
+      itens.push({tipo:'cel',id:cap,rot:raioxRotuloCelula(cap,unico),nome:unico?rotuloCapituloUnico(info):formatarCapituloExibicao(info,cap),
         st:raioxStatusLeitura(sessCap),sess:sessCap,
         qs:tirar(q=>mapaCapituloBate(q.capitulo,cap,unico)||(capUnicoNomeado&&String(q.capitulo||'')==='Único')),unico});
     });
@@ -10968,10 +10987,10 @@ function raioxEstrutura(mod,qsMod){
     });
     [...extras.keys()].filter(k=>k!=='__sem').sort(compararOrdemCapitulo).forEach(k=>{
       const sessCap=sessPub.filter(s=>String(s.capitulo||'')===k);
-      itens.push({tipo:'cel',id:k,rot:raioxRotuloCurto(k,false),nome:formatarCapituloExibicao(info,k)||k,
+      itens.push({tipo:'cel',id:k,rot:raioxRotuloCelula(k,false),nome:formatarCapituloExibicao(info,k)||k,
         st:raioxStatusLeitura(sessCap),sess:sessCap,qs:extras.get(k),extra:true});
     });
-    if(extras.has('__sem')) itens.push({tipo:'cel',id:'__sem',rot:'sem cap.',nome:'Sem capítulo',st:null,sess:[],qs:extras.get('__sem'),semCap:true});
+    if(extras.has('__sem')) itens.push({tipo:'cel',id:'__sem',rot:'s/ cap.',nome:'Sem capítulo',st:null,sess:[],qs:extras.get('__sem'),semCap:true});
     if(!itens.length) return;
     linhas.push({pub:nome,nome:nomePub(nome),info,itens,unico,qs:qsPub});
   };
@@ -10985,7 +11004,7 @@ function raioxEstrutura(mod,qsMod){
     qsPub.forEach(q=>{ const c=String(q.capitulo||'').trim(); const k=(!c||c==='Único')?'__sem':c;
       if(!porCap.has(k)) porCap.set(k,[]); porCap.get(k).push(q); });
     const itens=[...porCap.keys()].sort((a,b)=>a==='__sem'?1:b==='__sem'?-1:compararOrdemCapitulo(a,b)).map(k=>({
-      tipo:'cel',id:k,rot:k==='__sem'?'sem cap.':raioxRotuloCurto(k,false),nome:k==='__sem'?'Sem capítulo':(formatarCapituloExibicao(info,k)||k),
+      tipo:'cel',id:k,rot:k==='__sem'?'s/ cap.':raioxRotuloCelula(k,false),nome:k==='__sem'?'Sem capítulo':(formatarCapituloExibicao(info,k)||k),
       st:null,sess:[],qs:porCap.get(k),extra:true,semCap:true}));
     linhas.push({pub:nome,nome:nomePub(nome),info,itens,foraBib:true,qs:qsPub});
   });
@@ -11110,7 +11129,7 @@ function raioxCelulaHtml(mod,linha,it,opts){
   const tx=comQ?raioxCorTexto(n.p):'#7d7d79';
   const marca=it.st?raioxMarca(it.st,comQ?tx:'#202A45'):'';
   const titulo=`${linha.nome} – ${it.nome}${it.st?' · '+RAIOX_LEITURA_TXT[it.st]:''}${n.t?` · ${n.a}/${n.t}`:''}`;
-  return `<button class="rx-cel${it.unico?' rx-cel-larga':''}${it.extra?' rx-cel-extra':''}" style="background:${bg};color:${tx}" title="${escapeHtml(titulo)}"
+  return `<button class="rx-cel${it.extra?' rx-cel-extra':''}" style="background:${bg};color:${tx}" aria-label="${escapeHtml(titulo)}"
       data-mod="${escapeHtml(mod)}" data-pub="${escapeHtml(linha.pub)}" data-cel="${escapeHtml(opts.chave||it.id)}" onclick="raioxAbrirDetalhe(this)">
     ${marca}<span class="rx-cel-rot">${escapeHtml(it.rot)}</span><span class="rx-cel-num">${comQ?`${n.a}/${n.t}`:'&nbsp;'}</span>
   </button>`;
@@ -11123,7 +11142,7 @@ function raioxMapaHtml(mod,linhas){
       if(it.tipo==='grupo'){
         const g=raioxNumeros(it.qs);
         const cor=g.t?raioxCorTexto(g.p):'#7d7d79';
-        return `<div class="rx-grupo" style="${g.t?`border-color:${fc(g.p)};background:${fcBg(g.p)}66`:''}">
+        return `<div class="rx-grupo" style="${g.t?`box-shadow:0 0 0 4px ${fcBg(g.p)},0 0 0 5.5px ${fc(g.p)};background:${fcBg(g.p)}`:''}">
           <div class="rx-grupo-cab"><span>${escapeHtml(it.nome)}</span>${g.t?`<b style="color:${cor}">${g.a}/${g.t}</b>`:''}</div>
           <div class="rx-grupo-cels">${it.partes.map(p=>raioxCelulaHtml(mod,l,p,{soLeitura:!it.comParte,chave:it.id})).join('')}</div>
         </div>`;
@@ -11371,7 +11390,7 @@ function renderRaioXDetalhe(){
     </div>`;
   }).join(''):'<div class="rx-vazio">Nenhum erro neste trecho no período.</div>';
 
-  const partesHtml=it.tipo==='grupo'?`<div class="rx-partes">${it.partes.map(p=>`<span class="rx-parte">${raioxMarca(p.st)}<span>${escapeHtml(raioxNomeParte(p.id))}</span><em>${RAIOX_LEITURA_TXT[p.st]}</em></span>`).join('')}</div>
+  const partesHtml=it.tipo==='grupo'?`<div class="rx-partes">${it.partes.map(p=>`<span class="rx-parte">${raioxMarca(p.st)}<span>${escapeHtml(p.nome||p.id)}</span><em>${RAIOX_LEITURA_TXT[p.st]}</em></span>`).join('')}</div>
     <div class="rx-aviso-parte">As questões gravam só o capítulo, não a parte. Por isso o resultado abaixo é do ${escapeHtml(it.nome.toLowerCase().startsWith('cap')?it.nome:'capítulo '+it.nome)} inteiro.</div>`:'';
 
   return `<div class="card-inicio rx-det-cab">
