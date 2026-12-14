@@ -1952,6 +1952,7 @@ body.em-refeicao #cancelar-timer-modal .modal-btn-sim{background:#8A6B10}
       onchange="atualizarPlaceholderPlano()">
       <optgroup label="Estudo">
         <option value="Leitura">Leitura</option>
+<option value="Vídeo aula">Vídeo aula</option>
         <option value="Exercício">Exercício</option>
         <option value="Revisão">Revisão</option>
         <option value="Simulado">Simulado</option>
@@ -1989,6 +1990,7 @@ body.em-refeicao #cancelar-timer-modal .modal-btn-sim{background:#8A6B10}
     </p>
     <select class="filter-select" id="desvio-tipo">
       <option value="Leitura">Leitura</option>
+<option value="Vídeo aula">Vídeo aula</option>
       <option value="Exercício">Exercício</option>
       <option value="Revisão">Revisão</option>
     </select>
@@ -2029,6 +2031,7 @@ body.em-refeicao #cancelar-timer-modal .modal-btn-sim{background:#8A6B10}
     <div class="config-title" style="margin-bottom:14px">Corrigir sessão</div>
     <select class="filter-select" id="editar-sessao-tipo" onchange="atualizarCamposEditarSessao()">
       <option value="Leitura">Leitura</option>
+<option value="Vídeo aula">Vídeo aula</option>
       <option value="Exercício">Exercício</option>
       <option value="Revisão">Revisão</option>
       <option value="Simulado">Simulado</option>
@@ -2315,6 +2318,7 @@ body.em-refeicao #cancelar-timer-modal .modal-btn-sim{background:#8A6B10}
     </select>
     <select class="filter-select" id="registro-manual-tipo" onchange="atualizarCamposRegistroManual()">
       <option value="Leitura">Leitura</option>
+<option value="Vídeo aula">Vídeo aula</option>
       <option value="Exercício">Exercício</option>
       <option value="Revisão">Revisão</option>
     </select>
@@ -5410,7 +5414,7 @@ function renderAprovado(){
   const ss=segAtual%60;
   const tempoFormatado=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
 
-  const tiposEstudo=['Leitura','Exercício','Revisão','Simulado'];
+  const tiposEstudo=['Leitura','Vídeo aula','Exercício','Revisão','Simulado'];
 
   const hoje=new Date();hoje.setHours(0,0,0,0);
   const hojeStr=chaveDia(hoje);
@@ -9920,7 +9924,7 @@ function abrirEstudarMapa(linha){
   document.getElementById('mapa-estudar-modal').style.display='flex';
 }
 function desenharTiposEstudarMapa(){
-  document.getElementById('mapa-estudar-tipos').innerHTML=['Leitura','Exercício','Revisão']
+  document.getElementById('mapa-estudar-tipos').innerHTML=['Leitura','Vídeo aula','Exercício','Revisão']
     .map(t=>`<button class="filter-btn${mapaEstudarTipo===t?' active':''}" onclick="mapaEstudarTipo='${t}';desenharTiposEstudarMapa()">${t}</button>`).join('');
 }
 function fecharEstudarMapa(){ document.getElementById('mapa-estudar-modal').style.display='none'; }
