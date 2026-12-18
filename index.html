@@ -984,6 +984,10 @@ body.timer-fullscreen-ativo #wakelock-video{left:50%;top:auto;bottom:calc(env(sa
 /* Nota de estudo: caixa maior que a de um modal de confirmação, porque aqui se escreve de
    verdade — um campo de uma linha convida a anotar menos do que se quer. */
 .modal-box.nota-box{width:min(440px, 92vw)}
+/* Pop-up "Estudar" do Mapa (segurar num capítulo): 320 px não cabiam os 4 tipos lado a lado nem o
+   caminho Módulo › Publicação › Capítulo. Mais largo, botões de mesma largura (18/12/2026). */
+.modal-box.mapa-estudar-box{width:min(520px, 92vw);max-width:min(92vw, 900px)}
+.mapa-estudar-box .periodo-row .filter-btn{flex:1 1 0;min-width:0}
 /* Aviso de itens aguardando envio: discreto, no rodapé, sem bloquear nada. Só existe quando
    há algo pendente, e some sozinho quando tudo é enviado. */
 .aviso-fila{position:fixed;left:50%;transform:translateX(-50%);
@@ -1716,7 +1720,7 @@ body.em-refeicao #cancelar-timer-modal .modal-btn-sim{background:#8A6B10}
 
 <!-- Mapa de estudo: segurar o dedo num capítulo abre este pop-up para já começar a estudar. -->
 <div id="mapa-estudar-modal" style="display:none;position:fixed;inset:0;z-index:1000001;background:linear-gradient(to bottom,transparent 0,transparent var(--topo-livre,2px),rgba(0,0,0,0.6) var(--topo-livre,2px));align-items:center;justify-content:center;padding:24px">
-  <div class="modal-box" style="max-width:420px">
+  <div class="modal-box mapa-estudar-box">
     <div class="config-title">Estudar</div>
     <p id="mapa-estudar-ref" style="margin:0 0 14px;font-size:var(--fs-c);color:#5F5E5A;line-height:1.4"></p>
     <div class="filter-row periodo-row" id="mapa-estudar-tipos" style="margin-bottom:16px"></div>
