@@ -1395,7 +1395,15 @@ body.em-refeicao .tf-chuva-btn.ligada{color:#FFFFFF!important}
 .ativ-list-grid{display:flex;flex-direction:column}
 
 /* MODAL DE CONFIRMAÇÃO */
-.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+/* (18/12/2026) degradê embaixo da barra de status com pop-up aberto - mesma correção do
+   Pilotquest (v419): o fundo escurecido dos pop-ups é desenhado como imagem (cor de fundo
+   transparente) e deixa livre a linha de cima (2px); nessa linha fica #topo-solido, opaco e
+   da cor do app. Assim nada semitransparente encosta na barra da Apple, e o iPad para de
+   desenhar o degradê. Na tela cheia do cronômetro a faixa some (o fundo ali é escuro) */
+:root{--topo-livre:2px}
+#topo-solido{position:fixed;top:0;left:0;right:0;height:var(--topo-livre);background:#F9F9F7;z-index:2147483646;pointer-events:none}
+body.timer-fullscreen-ativo #topo-solido{display:none}
+.modal-overlay{position:fixed;inset:0;background:linear-gradient(to bottom,transparent 0,transparent var(--topo-livre,2px),rgba(0,0,0,0.4) var(--topo-livre,2px));display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
 /* Todo modal pode ser aumentado pelo canto inferior direito. O overlay é flex centralizado,
    então ao crescer ele se recentraliza sozinho — não precisa de cálculo, a margem se redistribui.
    O max-width vira o tamanho INICIAL (via width), senão ele limitaria o crescimento. */
@@ -1548,6 +1556,7 @@ body.em-refeicao #cancelar-timer-modal .modal-btn-sim{background:#8A6B10}
 </style>
 </head>
 <body>
+<div id="topo-solido" aria-hidden="true"></div><!-- (18/12/2026) ver CSS de .modal-overlay -->
 <!-- Vídeo de reserva pra manter a tela acesa quando a API de Wake Lock falha ou é ignorada —
      o caso normal do app INSTALADO na tela inicial do iPad, onde a API nativa tem histórico de
      não segurar a tela. Roda em paralelo à API, nunca no lugar dela.
@@ -1640,7 +1649,7 @@ body.em-refeicao #cancelar-timer-modal .modal-btn-sim{background:#8A6B10}
   <div id="caderno-timer-fullscreen-conteudo"></div>
 </div>
 
-<div id="timer-aviso-curto-modal" style="display:none;position:fixed;inset:0;z-index:1000001;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;padding:24px">
+<div id="timer-aviso-curto-modal" style="display:none;position:fixed;inset:0;z-index:1000001;background:linear-gradient(to bottom,transparent 0,transparent var(--topo-livre,2px),rgba(0,0,0,0.6) var(--topo-livre,2px));align-items:center;justify-content:center;padding:24px">
   <div class="modal-box" style="max-width:340px">
     <div class="modal-text">Sessão muito curta pra salvar (menos de 1 minuto).</div>
     <div class="modal-actions">
@@ -1648,7 +1657,7 @@ body.em-refeicao #cancelar-timer-modal .modal-btn-sim{background:#8A6B10}
     </div>
   </div>
 </div>
-<div id="timer-confirmar-salvar-modal" style="display:none;position:fixed;inset:0;z-index:1000001;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;padding:24px">
+<div id="timer-confirmar-salvar-modal" style="display:none;position:fixed;inset:0;z-index:1000001;background:linear-gradient(to bottom,transparent 0,transparent var(--topo-livre,2px),rgba(0,0,0,0.6) var(--topo-livre,2px));align-items:center;justify-content:center;padding:24px">
   <div class="modal-box" style="max-width:380px">
     <div class="config-title">Confirmar sessão de estudo</div>
     <div id="timer-confirmar-resumo" style="font-size:var(--fs-c);color:#5F5E5A;margin-bottom:14px"></div>
@@ -1687,7 +1696,7 @@ body.em-refeicao #cancelar-timer-modal .modal-btn-sim{background:#8A6B10}
   </div>
 </div>
 
-<div id="timer-tamanho-inicio-modal" style="display:none;position:fixed;inset:0;z-index:1000001;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;padding:24px">
+<div id="timer-tamanho-inicio-modal" style="display:none;position:fixed;inset:0;z-index:1000001;background:linear-gradient(to bottom,transparent 0,transparent var(--topo-livre,2px),rgba(0,0,0,0.6) var(--topo-livre,2px));align-items:center;justify-content:center;padding:24px">
   <div class="modal-box" style="max-width:380px">
     <div class="config-title">Tamanho deste capítulo</div>
     <p style="margin:0 0 14px;font-size:var(--fs-c);color:#5F5E5A;line-height:1.4">
@@ -1702,7 +1711,7 @@ body.em-refeicao #cancelar-timer-modal .modal-btn-sim{background:#8A6B10}
 </div>
 
 <!-- Mapa de estudo: segurar o dedo num capítulo abre este pop-up para já começar a estudar. -->
-<div id="mapa-estudar-modal" style="display:none;position:fixed;inset:0;z-index:1000001;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;padding:24px">
+<div id="mapa-estudar-modal" style="display:none;position:fixed;inset:0;z-index:1000001;background:linear-gradient(to bottom,transparent 0,transparent var(--topo-livre,2px),rgba(0,0,0,0.6) var(--topo-livre,2px));align-items:center;justify-content:center;padding:24px">
   <div class="modal-box" style="max-width:420px">
     <div class="config-title">Estudar</div>
     <p id="mapa-estudar-ref" style="margin:0 0 14px;font-size:var(--fs-c);color:#5F5E5A;line-height:1.4"></p>
