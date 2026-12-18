@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><rect width="512" height="512" fill="#FFFFFF"/><g transform="translate(156.837 59.620) scale(0.20814)"><defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><defs><linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F1F1EF"/></linearGradient></defs><rect width="512" height="512" fill="url(#fundo)"/><g transform="translate(156.837 59.620) scale(0.20814)"><defs>
 <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F0D08E"/><stop offset=".55" stop-color="#C79A52"/><stop offset="1" stop-color="#A9803F"/></linearGradient>
 <radialGradient id="knob" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#F7E2A8"/><stop offset=".45" stop-color="#C79A52"/><stop offset="1" stop-color="#9C7434"/></radialGradient>
 <linearGradient id="roseg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E6C88A"/><stop offset="1" stop-color="#BF9858"/></linearGradient>
