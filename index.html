@@ -15,11 +15,16 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>PSCPP Tracker</title>
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="assets/icon/icon-180.png">
+<!-- 18/12/2026: ícone redesenhado em vetor (assets/icon/icon.svg); PNGs gerados direto do vetor em cada tamanho.
+     ?v=2 força o iPad a buscar o ícone novo. -->
+<link rel="apple-touch-icon" href="assets/icon/icon-180.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icon/icon-180.png?v=2">
+<link rel="apple-touch-icon" sizes="167x167" href="assets/icon/icon-167.png?v=2">
+<link rel="apple-touch-icon" sizes="152x152" href="assets/icon/icon-152.png?v=2">
 
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon/icon-192.png">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/icon/favicon-32x32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/icon/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon/icon-192.png?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icon/favicon-32x32.png?v=2">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/icon/favicon-16x16.png?v=2">
 <link rel="mask-icon" href="assets/icon/mask-icon.svg" color="#202A45">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1589,6 +1594,8 @@ body.em-refeicao #cancelar-timer-modal .modal-btn-sim{background:#8A6B10}
      ATENÇÃO: nesse mesmo dia apareceu um degradê abaixo da barra de status e esta mudança era uma
      das duas suspeitas (a outra: status-bar-style "default"). Se o degradê voltar com a barra em
      black-translucent, desfazer ESTA mudança (voltar o src fixo e o pause simples). -->
+<!-- 18 Dez 2026: o vídeo ficou OPCIONAL e desligado por padrão (chave "Tela acesa" nos ajustes do
+     cronômetro). Tudo acima continua valendo quando ele está ligado. Ver wakeLockVideoReserva. -->
 <video id="wakelock-video" playsinline webkit-playsinline preload="auto" title="tela acesa"
   ontimeupdate="rebobinarVideoWakeLock(this)"
 ></video>
@@ -5987,6 +5994,11 @@ function renderTimerFullscreenConteudo(){
       </div>
       <input type="range" class="ritmo-slider" min="0" max="1" step="0.05" value="${chuvaVolume}"
         oninput="setChuvaVolume(this.value)">
+
+      <div class="tf-ajustes-sep"></div>
+      <div class="tf-ajustes-topo"><span>Tela acesa</span><span></span></div>
+      <div class="tf-tons" id="tf-tela-acesa"></div>
+      <div class="tf-ajustes-nota">Se a tela apagar, use "Com vídeo". Ele segura a tela, mas toca como mídia e pode puxar o fone.</div>
     </div>
     <div>
       ${cabecalhoSimulado?cabecalhoSimulado:cabecalhoRevisaoGeral?cabecalhoRevisaoGeral:cadernoTimer?cabecalhoCaderno:`
@@ -6364,6 +6376,7 @@ function abrirAjusteApito(ev){
   if(abrindo){
     prepararAudioApito();   // destrava o áudio no gesto que abriu o painel
     renderTonsLembrete();
+    renderTelaAcesaAjuste();
   }
 }
 
@@ -6694,6 +6707,45 @@ document.addEventListener('visibilitychange',()=>{
 
 let wakeLockAtivo=null;
 const WAKELOCK_VIDEO_SRC='audios/wakelock.mp4';
+// 18/12/2026: o vídeo de reserva passou a ser OPCIONAL e vem DESLIGADO. Motivo: tocando como
+// mídia, ele vira o "Tocando agora" do iPad e puxa o fone (AirPods) pra cá. O padrão agora é só a
+// API de Wake Lock, para testar se o iPadOS atual já segura a tela no app da tela de início.
+// Se a tela voltar a apagar, a chave "Tela acesa" nos ajustes do cronômetro (engrenagem) religa o
+// vídeo na hora, do jeito que era antes. Guardado no aparelho (localStorage), não no banco.
+let wakeLockVideoReserva=(()=>{ try{ return localStorage.getItem('pscpp_wakelock_video')==='1'; }catch(e){ return false; } })();
+function aplicarVisibilidadeVideoWakeLock(){
+  const v=document.getElementById('wakelock-video');
+  if(v) v.style.display=wakeLockVideoReserva?'':'none';
+}
+function descarregarVideoWakeLock(){
+  const v=document.getElementById('wakelock-video');
+  if(v){
+    if(!v.paused) v.pause();
+    if(v.getAttribute('src')){ v.removeAttribute('src'); try{ v.load(); }catch(e){} }
+  }
+  try{ if('mediaSession' in navigator) navigator.mediaSession.playbackState='none'; }catch(e){}
+}
+function setWakeLockVideoReserva(ligar){
+  wakeLockVideoReserva=!!ligar;
+  try{ localStorage.setItem('pscpp_wakelock_video',wakeLockVideoReserva?'1':'0'); }catch(e){}
+  aplicarVisibilidadeVideoWakeLock();
+  renderTelaAcesaAjuste();
+  if(wakeLockVideoReserva){
+    tocarVideoWakeLock();          // ainda dentro do toque na chave: o iOS aceita o play()
+  }else{
+    descarregarVideoWakeLock();    // solta a sessão de mídia e devolve o fone
+  }
+  if(!wakeLockAtivo) solicitarWakeLock();
+  atualizarIndicadorWakeLock();
+}
+function renderTelaAcesaAjuste(){
+  const el=document.getElementById('tf-tela-acesa');
+  if(!el) return;
+  el.innerHTML=`<button class="tom-btn${wakeLockVideoReserva?'':' ativo'}" onclick="setWakeLockVideoReserva(false)">Só a trava</button>`
+    +`<button class="tom-btn${wakeLockVideoReserva?' ativo':''}" onclick="setWakeLockVideoReserva(true)">Com vídeo</button>`;
+}
+document.addEventListener('DOMContentLoaded',aplicarVisibilidadeVideoWakeLock);
+aplicarVisibilidadeVideoWakeLock();
 // Cada pedido de trava carrega um número de geração próprio. É isso, não uma flag
 // compartilhada, que decide se um evento de liberação é "esperado" — porque uma flag
 // resetada por uma linha síncrona corre atrás de uma Promise que ainda não terminou: o
@@ -6727,6 +6779,7 @@ function rebobinarVideoWakeLock(v){
   if(v.currentTime>fim) v.currentTime=0.1+Math.random()*0.2;
 }
 function tocarVideoWakeLock(){
+  if(!wakeLockVideoReserva) return;   // vídeo de reserva desligado (padrão desde 18/12/2026)
   try{
     const v=document.getElementById('wakelock-video');
     if(!v) return;
@@ -6819,15 +6872,10 @@ function liberarWakeLock(){
     wakeLockAtivo.release().catch(()=>{});
     wakeLockAtivo=null;
   }
-  const v=document.getElementById('wakelock-video');
-  if(v){
-    // Pausar não basta: um vídeo pausado continua dono da sessão de mídia do iOS, e o cartão
-    // "tela acesa" ficava no Centro de Controle fora da tela cheia (18 Nov 2026). Descarregar o
-    // elemento (sem src + load()) encerra a sessão; tocarVideoWakeLock recoloca o src depois.
-    if(!v.paused) v.pause();
-    if(v.getAttribute('src')){ v.removeAttribute('src'); try{ v.load(); }catch(e){} }
-  }
-  try{ if('mediaSession' in navigator) navigator.mediaSession.playbackState='none'; }catch(e){}
+  // Pausar não basta: um vídeo pausado continua dono da sessão de mídia do iOS, e o cartão
+  // "tela acesa" ficava no Centro de Controle fora da tela cheia (18 Nov 2026). Descarregar o
+  // elemento (sem src + load()) encerra a sessão; tocarVideoWakeLock recoloca o src depois.
+  descarregarVideoWakeLock();
   wakeLockEstado='nenhuma';
 }
 // O sistema libera o wake lock sozinho quando o app vai pro background (troca de app, tela
