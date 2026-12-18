@@ -15,12 +15,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>PSCPP Tracker</title>
 <link rel="manifest" href="manifest.json">
-<!-- 18/12/2026: ícone redesenhado em vetor (assets/icon/icon.svg); PNGs gerados direto do vetor em cada tamanho.
-     ?v=2 força o iPad a buscar o ícone novo. -->
-<link rel="apple-touch-icon" href="assets/icon/icon-180.png?v=2">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icon/icon-180.png?v=2">
-<link rel="apple-touch-icon" sizes="167x167" href="assets/icon/icon-167.png?v=2">
-<link rel="apple-touch-icon" sizes="152x152" href="assets/icon/icon-152.png?v=2">
+<!-- 18/12/2026: ícone do dock como no Pilotnote: um só apple-touch-icon, sem tamanho e sem ?v=, na raiz
+     (/apple-touch-icon.png, que é também onde o iPad procura sozinho). Desenho em assets/icon/icon.svg. -->
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon/icon-192.png?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon/favicon-32x32.png?v=2">
