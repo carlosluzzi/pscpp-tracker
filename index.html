@@ -1412,7 +1412,7 @@ body.em-refeicao .tf-chuva-btn.ligada{color:#FFFFFF!important}
    mas continua opaca encostada na barra). Ao reabrir o app com sessão em andamento, a tela cheia
    abria direto de cima do pop-up "Sessão em andamento" e o iPad desenhava a sombra embaixo da
    barra; com a faixa opaca o tempo todo, nada semitransparente encosta na barra em momento nenhum. */
-body.timer-fullscreen-ativo #topo-solido{background:#0B0F19;transition:background .4s ease}
+body.timer-fullscreen-ativo #topo-solido{background:#0B0F19} /* sem transição: o iPad lê a cor desta faixa na hora da troca; no meio de uma transição ele lia a cor antiga e a barra ficava clara na tela cheia (ou escura, com degradê, depois de fechar) */
 body.timer-fullscreen-ativo.em-intervalo #topo-solido{background:#8C2B22}
 body.timer-fullscreen-ativo.em-refeicao #topo-solido{background:#8A6B10}
 body.timer-fullscreen-ativo.descanso-acabou #topo-solido{display:none} /* fundo pulsando: uma faixa fixa apareceria */
@@ -7738,6 +7738,37 @@ function verificarSessaoRecuperavel(){
   document.getElementById('sessao-recuperavel-modal').style.display='flex';
 }
 function depoisDoProximoQuadro(fn){ requestAnimationFrame(()=>requestAnimationFrame(fn)); }
+// (20/12/2026) Barra de status sempre da cor do que está embaixo dela, sem degradê.
+// O iPad escolhe a cor de baixo da barra olhando a faixa fixa do topo (#topo-solido) e o fundo da
+// página, mas só em certos momentos; quando a tela muda de cor (abrir ou fechar a tela cheia,
+// intervalo, refeição) ele às vezes guarda a cor velha: barra clara em cima da tela cheia azul
+// pelo caminho normal, ou degradê na página normal depois de fechar a tela cheia aberta ao
+// retomar uma sessão. Aqui, a cada troca: (1) a meta theme-color recebe a cor do fundo atual e
+// (2) a faixa do topo sai e volta da tela, o que faz o iPad ler a cor de novo.
+function ajustarBarraDeStatus(){
+  depoisDoProximoQuadro(()=>{
+    let meta=document.querySelector('meta[name="theme-color"]');
+    if(!meta){ meta=document.createElement('meta'); meta.name='theme-color'; document.head.appendChild(meta); }
+    const faixa=document.getElementById('topo-solido');
+    const corFaixa=faixa&&getComputedStyle(faixa).display!=='none'?getComputedStyle(faixa).backgroundColor:'';
+    meta.content=corFaixa||getComputedStyle(document.body).backgroundColor; // a mesma cor da faixa que encosta na barra
+    if(!faixa) return;
+    faixa.style.display='none';
+    requestAnimationFrame(()=>{ faixa.style.display=''; });
+  });
+}
+(function vigiarCorDaTela(){
+  const classesQueMudamACor=['timer-fullscreen-ativo','em-intervalo','em-refeicao','descanso-acabou'];
+  let antes='';
+  const assinatura=()=>classesQueMudamACor.filter(c=>document.body.classList.contains(c)).join(' ');
+  new MutationObserver(()=>{
+    const agora=assinatura();
+    if(agora!==antes){ antes=agora; ajustarBarraDeStatus(); }
+  }).observe(document.body,{attributes:true,attributeFilter:['class']});
+  antes=assinatura();
+  ajustarBarraDeStatus();
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') ajustarBarraDeStatus(); });
+})();
 function restaurarSessaoRecuperavel(){
   const snap=window._snapshotSessaoRecuperada;
   document.getElementById('sessao-recuperavel-modal').style.display='none';
