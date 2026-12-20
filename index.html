@@ -1408,23 +1408,7 @@ body.em-refeicao .tf-chuva-btn.ligada{color:#FFFFFF!important}
    desenhar o degradê. Na tela cheia do cronômetro a faixa some (o fundo ali é escuro) */
 :root{--topo-livre:2px}
 #topo-solido{position:fixed;top:0;left:0;right:0;height:var(--topo-livre);background:#F9F9F7;z-index:2147483646;pointer-events:none}
-/* (20/12/2026) Na tela cheia a faixa NÃO some mais: fica da cor do fundo da tela cheia (some à vista,
-   mas continua opaca encostada na barra). Ao reabrir o app com sessão em andamento, a tela cheia
-   abria direto de cima do pop-up "Sessão em andamento" e o iPad desenhava a sombra embaixo da
-   barra; com a faixa opaca o tempo todo, nada semitransparente encosta na barra em momento nenhum. */
-body.timer-fullscreen-ativo #topo-solido{background:#0B0F19} /* sem transição: o iPad lê a cor desta faixa na hora da troca; no meio de uma transição ele lia a cor antiga e a barra ficava clara na tela cheia (ou escura, com degradê, depois de fechar) */
-body.timer-fullscreen-ativo.em-intervalo #topo-solido{background:#8C2B22}
-body.timer-fullscreen-ativo.em-refeicao #topo-solido{background:#8A6B10}
-body.timer-fullscreen-ativo.descanso-acabou #topo-solido{display:none} /* fundo pulsando: uma faixa fixa apareceria */
-/* (20/12/2026, print do Carlos) Ao retomar a sessão depois de reabrir o app, a tela cheia começa
-   ABAIXO da barra de status (o iPad não estende a página por baixo dela nesse caminho), então nem a
-   tela cheia nem a faixa de 2 px chegam lá: o que aparece embaixo da barra é o fundo claro da página,
-   e o iPad desenha o degradê do claro para o escuro. Com a tela cheia aberta, o fundo da própria
-   página (html e body) fica da cor da tela cheia: o pedaço embaixo da barra fica escuro e o degradê
-   some (escuro para escuro). */
-html:has(body.timer-fullscreen-ativo),body.timer-fullscreen-ativo{background-color:#0B0F19}
-html:has(body.timer-fullscreen-ativo.em-intervalo),body.timer-fullscreen-ativo.em-intervalo{background-color:#8C2B22}
-html:has(body.timer-fullscreen-ativo.em-refeicao),body.timer-fullscreen-ativo.em-refeicao{background-color:#8A6B10}
+body.timer-fullscreen-ativo #topo-solido{display:none}
 .modal-overlay{position:fixed;inset:0;background:linear-gradient(to bottom,transparent 0,transparent var(--topo-livre,2px),rgba(0,0,0,0.4) var(--topo-livre,2px));display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
 /* Todo modal pode ser aumentado pelo canto inferior direito. O overlay é flex centralizado,
    então ao crescer ele se recentraliza sozinho — não precisa de cálculo, a margem se redistribui.
@@ -7553,7 +7537,7 @@ async function verificarSessaoNoServidor(){
     };
     document.getElementById('sessao-recuperavel-texto').textContent=
       `Existe uma sessão de ${data.tipo_estudo||'estudo'} em andamento (${rotuloContextoSessao(data.tipo_estudo,data.modulo,data.publicacao,null)}), com ${Math.round(data.segundos/60)} min acumulados – parece que o app fechou ou recarregou no meio. Quer continuar de onde parou?`;
-    document.getElementById('sessao-recuperavel-modal').style.display='flex';
+    mostrarSessaoRecuperavelDepoisDaTela();
   }catch(e){}
 }
 
@@ -7735,40 +7719,24 @@ function verificarSessaoRecuperavel(){
     return;
   }
   window._snapshotSessaoRecuperada=snap;
-  document.getElementById('sessao-recuperavel-modal').style.display='flex';
+  mostrarSessaoRecuperavelDepoisDaTela();
+}
+// (20/12/2026) Degradê embaixo da barra ao retomar sessão: o iPad decide a cor de baixo da barra
+// quando a tela aparece. Antes, o pop-up "Sessão em andamento" já subia junto com a abertura do
+// app e a tela cheia abria de cima dele, sem a página normal ter sido mostrada; o iPad decidia a cor
+// no meio disso e desenhava o degradê. Agora a página normal aparece primeiro e fica um instante na
+// tela (o iPad decide a cor clara com a faixa de 2px, como no caminho normal); só depois vem o
+// pop-up, e ao tocar em Continuar o pop-up some, a página fica de novo um instante sozinha e só
+// então a tela cheia abre, de cima da página, igual a começar um estudo pela matéria.
+const ESPERA_COR_DA_BARRA_MS=700;
+function mostrarSessaoRecuperavelDepoisDaTela(){
+  depoisDoProximoQuadro(()=>setTimeout(()=>{
+    if(!window._snapshotSessaoRecuperada) return;
+    document.getElementById('sessao-recuperavel-modal').style.display='flex';
+  },ESPERA_COR_DA_BARRA_MS));
 }
 function depoisDoProximoQuadro(fn){ requestAnimationFrame(()=>requestAnimationFrame(fn)); }
-// (20/12/2026) Barra de status sempre da cor do que está embaixo dela, sem degradê.
-// O iPad escolhe a cor de baixo da barra olhando a faixa fixa do topo (#topo-solido) e o fundo da
-// página, mas só em certos momentos; quando a tela muda de cor (abrir ou fechar a tela cheia,
-// intervalo, refeição) ele às vezes guarda a cor velha: barra clara em cima da tela cheia azul
-// pelo caminho normal, ou degradê na página normal depois de fechar a tela cheia aberta ao
-// retomar uma sessão. Aqui, a cada troca: (1) a meta theme-color recebe a cor do fundo atual e
-// (2) a faixa do topo sai e volta da tela, o que faz o iPad ler a cor de novo.
-function ajustarBarraDeStatus(){
-  depoisDoProximoQuadro(()=>{
-    let meta=document.querySelector('meta[name="theme-color"]');
-    if(!meta){ meta=document.createElement('meta'); meta.name='theme-color'; document.head.appendChild(meta); }
-    const faixa=document.getElementById('topo-solido');
-    const corFaixa=faixa&&getComputedStyle(faixa).display!=='none'?getComputedStyle(faixa).backgroundColor:'';
-    meta.content=corFaixa||getComputedStyle(document.body).backgroundColor; // a mesma cor da faixa que encosta na barra
-    if(!faixa) return;
-    faixa.style.display='none';
-    requestAnimationFrame(()=>{ faixa.style.display=''; });
-  });
-}
-(function vigiarCorDaTela(){
-  const classesQueMudamACor=['timer-fullscreen-ativo','em-intervalo','em-refeicao','descanso-acabou'];
-  let antes='';
-  const assinatura=()=>classesQueMudamACor.filter(c=>document.body.classList.contains(c)).join(' ');
-  new MutationObserver(()=>{
-    const agora=assinatura();
-    if(agora!==antes){ antes=agora; ajustarBarraDeStatus(); }
-  }).observe(document.body,{attributes:true,attributeFilter:['class']});
-  antes=assinatura();
-  ajustarBarraDeStatus();
-  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') ajustarBarraDeStatus(); });
-})();
+function abrirDepoisQueAPaginaAssentar(fn){ depoisDoProximoQuadro(()=>setTimeout(fn,ESPERA_COR_DA_BARRA_MS)); }
 function restaurarSessaoRecuperavel(){
   const snap=window._snapshotSessaoRecuperada;
   document.getElementById('sessao-recuperavel-modal').style.display='none';
@@ -7786,13 +7754,11 @@ function restaurarSessaoRecuperavel(){
     timerInicio=Date.now();   // retoma a partir de agora, sobre o tempo já acumulado
     timerRodando=true;
     if(!timerIntervalId) timerIntervalId=setInterval(atualizarTickTimer,1000);
-    // (20/12/2026) espera o pop-up sumir da tela (dois quadros) antes de abrir a tela cheia, como
-    // no caminho normal, em que a tela cheia abre de cima do app e não de cima de um pop-up
-    depoisDoProximoQuadro(()=>abrirTimerFullscreen(true));
+    abrirDepoisQueAPaginaAssentar(()=>abrirTimerFullscreen(true));
   }else if(snap.tipo==='caderno'){
     cadernoTimerAtivo=snap.cadernoTimerAtivo;cadernoTimerInicio=snap.cadernoTimerInicio;cadernoTimerAcabouAvisado=false;
     if(!cadernoTimerIntervalId) cadernoTimerIntervalId=setInterval(tickCadernoTimer,1000);
-    depoisDoProximoQuadro(()=>abrirCadernoTimerFullscreen(cadernoTimerAtivo));
+    abrirDepoisQueAPaginaAssentar(()=>abrirCadernoTimerFullscreen(cadernoTimerAtivo));
   }
 }
 function descartarSessaoRecuperavel(){
