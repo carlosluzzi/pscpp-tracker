@@ -1416,6 +1416,15 @@ body.timer-fullscreen-ativo #topo-solido{background:#0B0F19;transition:backgroun
 body.timer-fullscreen-ativo.em-intervalo #topo-solido{background:#8C2B22}
 body.timer-fullscreen-ativo.em-refeicao #topo-solido{background:#8A6B10}
 body.timer-fullscreen-ativo.descanso-acabou #topo-solido{display:none} /* fundo pulsando: uma faixa fixa apareceria */
+/* (20/12/2026, print do Carlos) Ao retomar a sessão depois de reabrir o app, a tela cheia começa
+   ABAIXO da barra de status (o iPad não estende a página por baixo dela nesse caminho), então nem a
+   tela cheia nem a faixa de 2 px chegam lá: o que aparece embaixo da barra é o fundo claro da página,
+   e o iPad desenha o degradê do claro para o escuro. Com a tela cheia aberta, o fundo da própria
+   página (html e body) fica da cor da tela cheia: o pedaço embaixo da barra fica escuro e o degradê
+   some (escuro para escuro). */
+html:has(body.timer-fullscreen-ativo),body.timer-fullscreen-ativo{background-color:#0B0F19}
+html:has(body.timer-fullscreen-ativo.em-intervalo),body.timer-fullscreen-ativo.em-intervalo{background-color:#8C2B22}
+html:has(body.timer-fullscreen-ativo.em-refeicao),body.timer-fullscreen-ativo.em-refeicao{background-color:#8A6B10}
 .modal-overlay{position:fixed;inset:0;background:linear-gradient(to bottom,transparent 0,transparent var(--topo-livre,2px),rgba(0,0,0,0.4) var(--topo-livre,2px));display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
 /* Todo modal pode ser aumentado pelo canto inferior direito. O overlay é flex centralizado,
    então ao crescer ele se recentraliza sozinho — não precisa de cálculo, a margem se redistribui.
