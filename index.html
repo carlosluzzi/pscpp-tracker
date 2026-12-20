@@ -1408,7 +1408,14 @@ body.em-refeicao .tf-chuva-btn.ligada{color:#FFFFFF!important}
    desenhar o degradê. Na tela cheia do cronômetro a faixa some (o fundo ali é escuro) */
 :root{--topo-livre:2px}
 #topo-solido{position:fixed;top:0;left:0;right:0;height:var(--topo-livre);background:#F9F9F7;z-index:2147483646;pointer-events:none}
-body.timer-fullscreen-ativo #topo-solido{display:none}
+/* (20/12/2026) Na tela cheia a faixa NÃO some mais: fica da cor do fundo da tela cheia (some à vista,
+   mas continua opaca encostada na barra). Ao reabrir o app com sessão em andamento, a tela cheia
+   abria direto de cima do pop-up "Sessão em andamento" e o iPad desenhava a sombra embaixo da
+   barra; com a faixa opaca o tempo todo, nada semitransparente encosta na barra em momento nenhum. */
+body.timer-fullscreen-ativo #topo-solido{background:#0B0F19;transition:background .4s ease}
+body.timer-fullscreen-ativo.em-intervalo #topo-solido{background:#8C2B22}
+body.timer-fullscreen-ativo.em-refeicao #topo-solido{background:#8A6B10}
+body.timer-fullscreen-ativo.descanso-acabou #topo-solido{display:none} /* fundo pulsando: uma faixa fixa apareceria */
 .modal-overlay{position:fixed;inset:0;background:linear-gradient(to bottom,transparent 0,transparent var(--topo-livre,2px),rgba(0,0,0,0.4) var(--topo-livre,2px));display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
 /* Todo modal pode ser aumentado pelo canto inferior direito. O overlay é flex centralizado,
    então ao crescer ele se recentraliza sozinho — não precisa de cálculo, a margem se redistribui.
@@ -7721,6 +7728,7 @@ function verificarSessaoRecuperavel(){
   window._snapshotSessaoRecuperada=snap;
   document.getElementById('sessao-recuperavel-modal').style.display='flex';
 }
+function depoisDoProximoQuadro(fn){ requestAnimationFrame(()=>requestAnimationFrame(fn)); }
 function restaurarSessaoRecuperavel(){
   const snap=window._snapshotSessaoRecuperada;
   document.getElementById('sessao-recuperavel-modal').style.display='none';
@@ -7738,11 +7746,13 @@ function restaurarSessaoRecuperavel(){
     timerInicio=Date.now();   // retoma a partir de agora, sobre o tempo já acumulado
     timerRodando=true;
     if(!timerIntervalId) timerIntervalId=setInterval(atualizarTickTimer,1000);
-    abrirTimerFullscreen(true);
+    // (20/12/2026) espera o pop-up sumir da tela (dois quadros) antes de abrir a tela cheia, como
+    // no caminho normal, em que a tela cheia abre de cima do app e não de cima de um pop-up
+    depoisDoProximoQuadro(()=>abrirTimerFullscreen(true));
   }else if(snap.tipo==='caderno'){
     cadernoTimerAtivo=snap.cadernoTimerAtivo;cadernoTimerInicio=snap.cadernoTimerInicio;cadernoTimerAcabouAvisado=false;
     if(!cadernoTimerIntervalId) cadernoTimerIntervalId=setInterval(tickCadernoTimer,1000);
-    abrirCadernoTimerFullscreen(cadernoTimerAtivo);
+    depoisDoProximoQuadro(()=>abrirCadernoTimerFullscreen(cadernoTimerAtivo));
   }
 }
 function descartarSessaoRecuperavel(){
